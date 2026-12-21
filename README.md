@@ -64,6 +64,10 @@ Protecting the save files, game stability, and gameplay experience of both iOS a
 
 ![](./assets/online-6.png)
 
+![](./assets/online-7.PNG)
+
+![](./assets/online-8.PNG)
+
 ### 🛠️ Development Progress
 
 | Feature | Status |
@@ -148,6 +152,14 @@ A desktop Chromium-based browser is recommended.
 **All browser patching is performed locally on your device. Your IPA is never uploaded to a server.**
 
 Always back up your existing save files before installing or updating a patched version of the game.
+
+## Cheats
+
+Cheats are designed to provide quality-of-life improvements. They are currently under development and **not yet publicly available**. Most cheats will be restricted to **offline mode**. Once released, they will be accessible through the in-game hamburger menu.
+
+![](assets/cheat-1.PNG)
+
+![](assets/cheat-2.PNG)
 
 ## Credits
 
