@@ -66,14 +66,14 @@ Protecting the save files, game stability, and gameplay experience of both iOS a
 
 ![](./assets/online-7.PNG)
 
-![](./assets/online-8.PNG)
+![](./assets/online-8.png)
 
 ### 🛠️ Development Progress
 
+Below is a list of development progress omitting technical details.
+
 | Feature | Status |
 |---|---|
-| PRO Ad Hoc server connectivity | ✅ Tested successfully |
-| Public relay server connectivity | ✅ Tested successfully |
 | Cross-platform gathering hall entry | ✅ Tested successfully |
 | Hunter discovery and visibility | ✅ Tested successfully |
 | Gathering hall synchronization | ✅ Tested successfully |
@@ -83,12 +83,10 @@ Protecting the save files, game stability, and gameplay experience of both iOS a
 | Cross-platform quest acceptance | ✅ Tested successfully |
 | Hunter quest-state synchronization | ✅ Tested successfully |
 | In-quest multiplayer synchronization | ✅ Tested successfully |
-| iOS-hosted quests | ✅ Tested successfully |
-| PPSSPP-hosted quests | ✅ Tested successfully |
 | Cross-platform quest completion | ✅ Tested successfully |
 | Quest failure and abandonment | ✅ Tested successfully |
-| Item exchange | ✅ Tested successfully in both directions |
-| Guild Card exchange | ✅ Tested successfully in both directions |
+| Item exchange | ✅ Tested successfully |
+| Guild Card exchange | ✅ Tested successfully |
 | Automatic Guild Card updates | ✅ Tested successfully |
 | Friendship and Unity progression | ✅ Verified successfully |
 | Felyne exchange | 🟡 PSP-to-iOS verified; reverse direction pending |
@@ -98,30 +96,10 @@ Protecting the save files, game stability, and gameplay experience of both iOS a
 | Online training | ⏳ Pending investigation |
 | Three-player multiplayer | ✅ Tested successfully |
 | Four-player multiplayer | ✅ Tested successfully |
-| Native iOS-to-iOS multiplayer | 🟡 Functional; connection stability under further investigation |
+| Native iOS-to-iOS multiplayer | 🟡 Functional |
+| Long-duration multiplayer stability | ✅ Pass |
 | Mixed iOS and PPSSPP multiplayer | ✅ Tested successfully |
-| Multiplayer disconnection and recovery | 🟡 Partially verified |
-| Original-game packet capture | ✅ Implemented and verified |
-| Extended packet recording and diagnostics | ✅ Implemented and tested successfully |
-| Cross-platform packet translation fidelity | ✅ Verified within tested protocol coverage |
-| PSP save data integrity | ✅ Verified within tested scenarios |
-| iOS save data integrity | ✅ Verified within tested scenarios |
-| Native iOS save migration | ✅ Tested successfully through the Files app |
-| Dedicated MHnet application identity | ✅ Implemented |
-| Save preservation across MHnet updates | ⏳ Pending formal verification |
-| Internet multiplayer compatibility | 🟡 Public relay connectivity verified; broader cross-network testing pending |
-| Long-duration multiplayer stability | ⏳ Pending broader testing |
-| Public multiplayer release | ⏳ Pending |
-
-**Status legend:** ✅ Implemented or successfully tested · 🟡 Partially verified or requires further investigation · ⏳ Pending
-
-MHnet has successfully demonstrated cross-platform multiplayer between native iOS and PPSSPP, including three-player and four-player sessions, native iOS-hosted quests, persistent quest rewards, Guild Card exchange, and Friendship and Unity progression.
-
-Packet captures and independent save data analysis have been used to verify protocol translation accuracy and persistent game progression. No structural save data corruption has been identified within the scenarios tested so far.
-
-Existing players using compatible native iOS installations can also migrate their save data directly through the iOS Files app without requiring save conversion or replacing their original game installation.
-
-Current development priorities include broader internet multiplayer testing, connection stability, long-duration gameplay, and release package verification before public distribution.
+| Cross-platform chat functionality | ✅ Tested successfully |
 
 > **⚠️ Development Disclaimer**
 >
