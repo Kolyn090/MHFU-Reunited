@@ -199,5 +199,3 @@ Since MHnet is a closed-source and heavily AI-assisted project, I completely und
 My personal advice is simple: if you find something suspicious or are uncomfortable with the risks, don't download or use it. (Common sense, surprise!)
 
 You are always welcome to follow the project's development without actually using the patch.
-
-The iPad Air M2 profile includes improved native joystick touch accessibility, preserving movement behavior.
