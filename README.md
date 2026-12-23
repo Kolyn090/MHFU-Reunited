@@ -1,201 +1,49 @@
-# MHnet
+# MHFU Reunited
 
-> ⚠️ **Experimental Software Warning**
->
-> This project is heavily AI-assisted, which has allowed me to make progress much faster than I could have on my own. However, there may still be unknown bugs and risks.
->
-> I have been making every effort to ensure the safety of both MHnet users and existing PPSSPP players.
->
-> **Please use this patch at your own risk and always back up your save files. I am not responsible for any damage or data loss caused by using this patch.**
+*The hunt never ended.*
 
-MHnet is a patcher for **Monster Hunter Freedom Unite on iOS**, originally based on [Fairuzzzzz's FUPatch](https://github.com/Fairuzzzzz/FUPatch).
+MHFU Reunited is an unofficial project for **Monster Hunter Freedom Unite on iOS**, built upon [Fairuzzzzz's FUPatch](https://github.com/Fairuzzzzz/FUPatch).
 
-This project focuses on two main objectives:
+I started working on this project to make the game more comfortable to play on newer iOS devices, particularly iPads. Since then, the project has expanded to include power-efficiency improvements, localization and cross-platform multiplayer development.
 
-1. Improving the user interface and touch controls for newer iOS devices, particularly iPads.
-2. Developing a cross-platform multiplayer compatibility layer that allows native iOS players to play online with **PPSSPP players**.
+## What's available
 
-🔋 One additional improvement: The patch now includes a graphics engine optimization that replaces continuous busy polling with an event-driven wait mechanism. This reduces unnecessary CPU activity while waiting for graphics operations to complete. In short, the patched game now consumes about **50% ~ 70% less battery** (uncontrolled gameplay test).
+- Improved interface layout and touch controls, including larger and repositioned movement and combat buttons on iPad.
+- Corrections to targeting cursors, interaction indicators, item and equipment boxes, and other interface elements.
+- A graphics-engine improvement that reduces unnecessary CPU activity and may improve battery life.
+- Original FUPatch device-specific improvements, Files app access and controller-related support.
 
-## Current Project Status
+The additional interface improvements have primarily been developed and tested on the **iPad Air 11-inch (M2)**. See the [device compatibility guide](https://github.com/Kolyn090/MHFU-Reunited/wiki/Device-Compatibility) for available profiles and testing limitations.
 
-⚠️ MHnet is still under experimental development.
+![Examples of enlarged and repositioned iPad controls](https://raw.githubusercontent.com/wiki/Kolyn090/MHFU-Reunited/assets/ui/ui-1-anonymized.png)
 
-All new UI modifications have been developed and tested primarily on the **iPad Air 11-inch (M2)**. The iPhone profiles retain the original FUPatch device-specific adjustments.
+## Under development
 
-The detailed multiplayer documentation and implementation are intentionally kept private at this stage. This is a precaution intended to reduce the opportunities for malicious modifications while multiplayer compatibility and security are still being evaluated.
+**MHnet** is a multiplayer compatibility layer intended to let native iOS hunters meet and play together with PPSSPP hunters. In private testing, iOS and PPSSPP hunters have shared Gathering Halls, played quests together, exchanged items and Guild Cards, and used Hall Chat.
 
-## UI Changes
+I'm working on Japanese localization for the international iOS game, with Simplified Chinese planned for later. Separately, I've experimented with optional cheats for offline play, though that work is paused for now.
 
-One of the biggest differences between MHnet and the original FUPatch is the amount of work dedicated to UI modification.
+These features are **not yet publicly available**. MHFU Reunited does not develop a patch for PSP or PPSSPP.
 
-I have successfully modified the positioning, scaling, and alignment of several native in-game UI components. Future development will also explore changing UI text and repurposing existing UI components to provide better functionality.
+## Patch your game
 
-The following changes can be observed using the iPad Air 11-inch (M2) patch:
+[**Open the browser-based patcher**](https://kolyn090.github.io/MHFU-Reunited/)
 
-1. [Repositioned the hamburger, chat, and shell/bottle buttons to the edge of the screen and increased their size to 150%.](assets/ui-1.jpg)
-2. [Adjusted the height and vertical position of the bottom option buttons to align them with the edge of the screen.](assets/ui-2.jpg)
-3. [Fixed the alignment of the large monster targeting cursor and related UI elements.](assets/ui-3.PNG)
-4. [Fixed the floating interaction indicators so that they remain horizontally centered above the hunter.](assets/ui-4.jpg)
-5. [(iPad Air M2 exclusive) Increased size of joystick to 120%. The size of movement controller increased to 150%](assets/ui-5.png)
-6. (iPad Air M2 exclusive) Fixed the chest inventory UI in the home, Pokke Farm, and Gathering Hall, where interface elements were positioned too close to the top edge of the screen.
-7. [(iPad Air M2 exclusive) Enlarged right-side combat buttons by 20% and moved them closer to the screen edge for easier thumb access](assets/ui-6.png)
-8. Fixed the alignment of the colons next to the five elemental resistances on the status screen.
+You will need your own original, decrypted international MHFU iOS 1.00.11 IPA and a compatible sideloading method. The patch is applied locally in your browser; your IPA is not uploaded, and the original file is not modified.
 
-## Multiplayer
+This is experimental, heavily AI-assisted software. Unexpected bugs and data loss are possible. Use it at your own risk and **always back up your saves** before installing or updating.
 
-MHnet multiplayer compatibility is currently under active development and is **not yet publicly available**.
+## Documentation
 
-There are still several important compatibility and security tests to complete before release. I do not want this project to negatively affect the existing PPSSPP multiplayer community.
-
-Protecting the save files, game stability, and gameplay experience of both iOS and PPSSPP players is my highest priority.
-
-### Screenshots
-
-![](./assets/online-1.PNG)
-
-![](./assets/online-2.PNG)
-
-![](./assets/online-3.PNG)
-
-![](./assets/online-4.png)
-
-![](./assets/online-5.png)
-
-![](./assets/online-6.png)
-
-![](./assets/online-7.PNG)
-
-![](./assets/online-8.png)
-
-### 🛠️ Development Progress
-
-Below is a list of development progress omitting technical details.
-
-| Feature | Status |
-|---|---|
-| Cross-platform gathering hall entry | ✅ Tested successfully |
-| Hunter discovery and visibility | ✅ Tested successfully |
-| Gathering hall synchronization | ✅ Tested successfully |
-| Gathering hall notifications | ✅ Tested successfully |
-| Quest advertisement and discovery | ✅ Tested successfully |
-| Quest details synchronization | ✅ Tested successfully |
-| Cross-platform quest acceptance | ✅ Tested successfully |
-| Hunter quest-state synchronization | ✅ Tested successfully |
-| In-quest multiplayer synchronization | ✅ Tested successfully |
-| Cross-platform quest completion | ✅ Tested successfully |
-| Quest failure and abandonment | ✅ Tested successfully |
-| Item exchange | ✅ Tested successfully |
-| Guild Card exchange | ✅ Tested successfully |
-| Automatic Guild Card updates | ✅ Tested successfully |
-| Friendship and Unity progression | ✅ Verified successfully |
-| Felyne exchange | 🟡 PSP-to-iOS verified; reverse direction pending |
-| Supply box synchronization | ✅ Tested successfully |
-| Ballista ownership synchronization | ✅ Tested successfully |
-| Treasure hunt flag synchronization | ⏳ Pending |
-| Online training | ⏳ Pending investigation |
-| Three-player multiplayer | ✅ Tested successfully |
-| Four-player multiplayer | ✅ Tested successfully |
-| Native iOS-to-iOS multiplayer | 🟡 Functional |
-| Long-duration multiplayer stability | ✅ Pass |
-| Mixed iOS and PPSSPP multiplayer | ✅ Tested successfully |
-| Cross-platform chat functionality | ✅ Tested successfully |
-
-> **⚠️ Development Disclaimer**
->
-> Successful tests represent the functionality and configurations exercised so far and do not guarantee complete compatibility, universal save data safety, or long-term multiplayer stability.
-
-### Multiplayer Safety
-
-Before making multiplayer publicly available, I intend to conduct further testing focused on:
-
-- Cross-platform data compatibility.
-- Game stability during multiplayer sessions.
-- Safe handling of unexpected or incompatible network data.
-- Protection against unintended modifications to player data.
-- Compatibility with the existing PPSSPP multiplayer environment.
-
-There is currently no announced multiplayer release date.
-
-## Getting Started
-
-1. Prepare an original, decrypted **MHFU 1.00.11 IPA**.
-2. Go to https://kolyn090.github.io/MHnet/.
-3. Select your device profile.
-4. Patch and download the IPA.
-5. Install the patched IPA using your preferred sideloading tool.
-
-A desktop Chromium-based browser is recommended.
-
-**All browser patching is performed locally on your device. Your IPA is never uploaded to a server.**
-
-Always back up your existing save files before installing or updating a patched version of the game.
-
-## Cheats
-
-Cheats are designed to provide quality-of-life improvements. They are currently under development and **not yet publicly available**. Most cheats will be restricted to **offline mode**. Once released, they will be accessible through the in-game hamburger menu.
-
-![](assets/cheat-1.PNG)
-
-![](assets/cheat-2.PNG)
+- [Getting started](https://github.com/Kolyn090/MHFU-Reunited/wiki/Getting-Started)
+- [Interface and controls](https://github.com/Kolyn090/MHFU-Reunited/wiki/Interface-and-Controls) and [performance](https://github.com/Kolyn090/MHFU-Reunited/wiki/Performance-and-Battery)
+- [MHnet multiplayer](https://github.com/Kolyn090/MHFU-Reunited/wiki/MHnet-Multiplayer) and [development progress](https://github.com/Kolyn090/MHFU-Reunited/wiki/Multiplayer-Development-Progress)
+- [Localization](https://github.com/Kolyn090/MHFU-Reunited/wiki/Localization) and [save data](https://github.com/Kolyn090/MHFU-Reunited/wiki/Save-Data)
+- [Safety and privacy](https://github.com/Kolyn090/MHFU-Reunited/wiki/Safety-and-Privacy) and [FAQ](https://github.com/Kolyn090/MHFU-Reunited/wiki/Known-Limitations-and-FAQ)
+- [Full MHFU Reunited Wiki](https://github.com/Kolyn090/MHFU-Reunited/wiki)
 
 ## Credits
 
-- **Capcom** — Original game and assets.
-- **[Fairuzzzzz](https://github.com/Fairuzzzzz/FUPatch)** — Original FUPatch project, which provided the foundation for MHnet.
+Thank you to **Capcom** for the original game, **[Fairuzzzzz](https://github.com/Fairuzzzzz/FUPatch)** for FUPatch, and the [many other projects and contributors](https://github.com/Kolyn090/MHFU-Reunited/wiki/Credits-and-Acknowledgements) whose work helped make this possible.
 
-## Disclaimer
-
-MHnet is an unofficial, independent project and is not affiliated with, sponsored by, or endorsed by Capcom.
-
-MHnet does not distribute the original game or its assets. Users must provide their own copy of the game.
-
-All rights to the original game and its assets belong to their respective copyright holders.
-
-## Common Questions
-
-### 1. Can I load my existing iOS/PPSSPP save into the patched game?
-
-Yes, existing English iOS saves are now supported through direct file transfer. No save conversion or additional tools are required.
-
-To transfer your save:
-
-1. Completely close both games.
-2. Open the Files app and locate your existing game's folder under **On My iPhone/iPad**.
-3. Back up your `savedata.dat` file.
-4. Copy `savedata.dat` into the patched game's folder.
-5. Launch the patched game and select **Continue**.
-
-Make sure you are copying the save into the correct folder, especially if multiple installations have the same display name. Always keep a separate backup before transferring or replacing any save files.
-
-PPSSPP-to-iOS save conversion and Japanese iOS save compatibility are not currently supported.
-
-### 2. Will the JP version of the game be supported by MHnet?
-
-Potentially, although it is not currently a priority.
-
-Based on my understanding of the packets exchanged between the iOS and PSP versions, they share many similarities. Therefore, packet compatibility may not be the main obstacle to supporting the JP version.
-
-The bigger challenges will likely involve character name encoding and display, as well as cross-region gameplay compatibility (collaborations). Further investigation would be needed.
-
-### 3. Will online training be supported?
-
-Possibly! I think online training is worth looking into once multiplayer in regular online gathering hall quests has been stabilized.
-
-### 4. Where can I find the source code?
-
-You currently can't, unless you cloned my old repository before it was made private.
-
-I have intentionally kept the implementation private as a precaution against people modifying and using MHnet in unintended or potentially harmful ways.
-
-However, if you are interested in collaborating on the project, feel free to reach out.
-
-### 5. Can I trust you?
-
-Whether or not you trust me or this project is entirely up to you.
-
-Since MHnet is a closed-source and heavily AI-assisted project, I completely understand any concerns you may have. I do not expect anyone to blindly trust the project simply because I say I am taking safety seriously.
-
-My personal advice is simple: if you find something suspicious or are uncomfortable with the risks, don't download or use it. (Common sense, surprise!)
-
-You are always welcome to follow the project's development without actually using the patch.
+MHFU Reunited is independent and is not affiliated with or endorsed by Capcom. The project does not distribute the original game IPA; all rights to the original game and its assets belong to their respective copyright holders.
