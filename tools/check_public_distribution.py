@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Reject runtime packages and incomplete assets in the source-only Pages build."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -19,12 +20,20 @@ def verify(root):
         raise ValueError('runtime package directory must be absent or empty')
     web = root / 'mhfu_patch/web'
     paths = [path for path in web.rglob('*') if path.is_file() or path.is_symlink()]
+    digest = json.loads((root / 'patches/japanese.json').read_text())['text_sha256']
+    texts = [path for path in paths if re.fullmatch(r'assets/japanese-text-[A-Za-z0-9_-]+\.zip', path.relative_to(web).as_posix())]
+    if len(texts) != 1 or any(path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != digest
+                              for path in (*texts, root / 'patches/japanese-text.zip')):
+        raise ValueError('expected exactly the reviewed Japanese text package')
+    paths.remove(texts[0])
+    used = False
     for path in paths:
         relative = path.relative_to(web).as_posix()
         if path.is_symlink() or not (relative == 'index.html' or
                 re.fullmatch(r'assets/index-[A-Za-z0-9_-]+\.(?:js|css)', relative)):
             raise ValueError('unapproved generated distribution path: ' + relative)
         text = path.read_text()
+        used = used or texts[0].name in text
         if re.search(r'package-[A-Za-z0-9_-]+\.zip', text):
             raise ValueError('generated asset references a runtime package')
     html = (web / 'index.html').read_text()
@@ -41,6 +50,8 @@ def verify(root):
         targets.add(target)
     if targets != {path.resolve() for path in paths if path != web / 'index.html'}:
         raise ValueError('unreferenced or missing generated assets')
+    if not used:
+        raise ValueError('Japanese text package is not referenced')
     return {'package_index': 'empty', 'runtime_files': 0, 'resolved_assets': len(targets)}
 
 

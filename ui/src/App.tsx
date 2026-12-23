@@ -23,6 +23,7 @@ const PHASES: Record<string, string> = {
 const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
 
 import { MHNET_PROFILES, prepareMhnet } from "@/lib/mhnet";
+import { JAPANESE_PROFILES, prepareJapanese } from "@/lib/japanese";
 
 const PROFILES = MANIFEST.profiles ?? [];
 const DEFAULT_PROFILE =
@@ -31,6 +32,7 @@ const DEFAULT_PROFILE =
 function App() {
   const [file, setFile] = useState<File | null>(null);
   const [enableMhnet, setEnableMhnet] = useState(false);
+  const [enableJapanese, setEnableJapanese] = useState(false);
   const [profileId, setProfileId] = useState(DEFAULT_PROFILE?.id ?? "");
   const [outProfile, setOutProfile] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
@@ -81,7 +83,12 @@ function App() {
         slice: (offset, length) => file.slice(offset, offset + length),
       };
       const parts: BlobPart[] = [];
-      const integration = enableMhnet ? await prepareMhnet(profileId) : null;
+      const integration = enableMhnet
+        ? await prepareMhnet(profileId)
+        : enableJapanese
+          ? await prepareJapanese(source, profileId, (done, total) =>
+              setDetail(`Preparing Japanese · ${done}/${total} files`))
+          : null;
       const manifest = integration?.manifest ?? MANIFEST;
       const additions = integration?.additions ?? ADDITIONS;
       const result = await patchIpa(
@@ -114,7 +121,7 @@ function App() {
       setError(e instanceof Error ? e.message : String(e));
       setPhase("error");
     }
-  }, [file, phase, clearUrl, profileId, enableMhnet]);
+  }, [file, phase, clearUrl, profileId, enableMhnet, enableJapanese]);
 
   const busy = phase === "patching";
 
@@ -221,6 +228,7 @@ function App() {
                           onClick={() => {
                             setProfileId(profile.id);
                             if (!MHNET_PROFILES.includes(profile.id)) setEnableMhnet(false);
+                            if (!JAPANESE_PROFILES.includes(profile.id)) setEnableJapanese(false);
                             setError("");
                           }}
                         >
@@ -234,8 +242,13 @@ function App() {
               )}
 
               {MHNET_PROFILES.includes(profileId) && <label className="guild-checkbox">
-                <input type="checkbox" checked={enableMhnet} disabled={busy} onChange={e => setEnableMhnet(e.target.checked)} />
+                <input type="checkbox" checked={enableMhnet} disabled={busy || enableJapanese} onChange={e => setEnableMhnet(e.target.checked)} />
                 Enable MHnet (local binary package)
+              </label>}
+
+              {JAPANESE_PROFILES.includes(profileId) && <label className="guild-checkbox">
+                <input type="checkbox" data-testid="japanese-option" checked={enableJapanese} disabled={busy || enableMhnet} onChange={e => setEnableJapanese(e.target.checked)} />
+                Add Japanese (日本語)
               </label>}
 
               <Button

@@ -12,6 +12,7 @@ I started working on this project to make the game more comfortable to play on n
 - Corrections to targeting cursors, interaction indicators, item and equipment boxes, and other interface elements.
 - A graphics-engine improvement that reduces unnecessary CPU activity and may improve battery life.
 - Original FUPatch device-specific improvements, Files app access and controller-related support.
+- **Japanese (日本語) as an optional sixth language** for the international iOS game, currently for the iPad Air 11-inch profile only. The five original languages stay available. See [Localization](https://github.com/Kolyn090/MHFU-Reunited/wiki/Localization).
 
 The additional interface improvements have primarily been developed and tested on the **iPad Air 11-inch (M2)**. See the [device compatibility guide](https://github.com/Kolyn090/MHFU-Reunited/wiki/Device-Compatibility) for available profiles and testing limitations.
 
@@ -21,7 +22,7 @@ The additional interface improvements have primarily been developed and tested o
 
 **MHnet** is a multiplayer compatibility layer intended to let native iOS hunters meet and play together with PPSSPP hunters. In private testing, iOS and PPSSPP hunters have shared Gathering Halls, played quests together, exchanged items and Guild Cards, and used Hall Chat.
 
-I'm working on Japanese localization for the international iOS game, with Simplified Chinese planned for later. Separately, I've experimented with optional cheats for offline play, though that work is paused for now.
+Simplified Chinese localization is planned next. Separately, I've experimented with optional cheats for offline play, though that work is paused for now.
 
 These features are **not yet publicly available**. MHFU Reunited does not develop a patch for PSP or PPSSPP.
 
@@ -30,6 +31,8 @@ These features are **not yet publicly available**. MHFU Reunited does not develo
 [**Open the browser-based patcher**](https://kolyn090.github.io/MHFU-Reunited/)
 
 You will need your own original, decrypted international MHFU iOS 1.00.11 IPA and a compatible sideloading method. The patch is applied locally in your browser; your IPA is not uploaded, and the original file is not modified.
+
+To add Japanese, select **iPad Air 11-inch** and turn on **Add Japanese (日本語)**. You don't need any other file.
 
 This is experimental, heavily AI-assisted software. Unexpected bugs and data loss are possible. Use it at your own risk and **always back up your saves** before installing or updating.
 
@@ -46,4 +49,4 @@ This is experimental, heavily AI-assisted software. Unexpected bugs and data los
 
 Thank you to **Capcom** for the original game, **[Fairuzzzzz](https://github.com/Fairuzzzzz/FUPatch)** for FUPatch, and the [many other projects and contributors](https://github.com/Kolyn090/MHFU-Reunited/wiki/Credits-and-Acknowledgements) whose work helped make this possible.
 
-MHFU Reunited is independent and is not affiliated with or endorsed by Capcom. The project does not distribute the original game IPA; all rights to the original game and its assets belong to their respective copyright holders.
+MHFU Reunited is independent and is not affiliated with or endorsed by Capcom. The project does not distribute the original game IPA. The optional Japanese language support contains original Japanese game text by Capcom and a modified language selection picture. All rights to the original game and its assets belong to their respective copyright holders.

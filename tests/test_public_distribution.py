@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -15,7 +16,11 @@ class PublicDistributionTests(unittest.TestCase):
         self.index.write_text(json.dumps(EMPTY_INDEX))
         self.web = self.root / 'mhfu_patch/web'
         (self.web / 'assets').mkdir(parents=True)
-        (self.web / 'assets/index-test.js').write_text('console.log("ordinary")')
+        (self.root / 'patches/japanese.json').write_text(json.dumps({'text_sha256': hashlib.sha256(b'text').hexdigest()}))
+        (self.root / 'patches/japanese-text.zip').write_bytes(b'text')
+        self.text = self.web / 'assets/japanese-text-test.zip'
+        self.text.write_bytes(b'text')
+        (self.web / 'assets/index-test.js').write_text('"./japanese-text-test.zip"')
         (self.web / 'index.html').write_text('<script src="./assets/index-test.js"></script>')
 
     def test_empty_package_and_resolved_distribution(self):
@@ -31,6 +36,19 @@ class PublicDistributionTests(unittest.TestCase):
         folder.mkdir()
         (folder / 'package.zip').write_bytes(b'test-only')
         with self.assertRaisesRegex(ValueError, 'package directory'):
+            verify(self.root)
+
+    def test_other_japanese_text_rejected(self):
+        self.text.write_bytes(b'other')
+        with self.assertRaisesRegex(ValueError, 'Japanese text'):
+            verify(self.root)
+        self.text.unlink()
+        with self.assertRaisesRegex(ValueError, 'Japanese text'):
+            verify(self.root)
+
+    def test_unreferenced_japanese_text_rejected(self):
+        (self.web / 'assets/index-test.js').write_text('console.log("ordinary")')
+        with self.assertRaisesRegex(ValueError, 'not referenced'):
             verify(self.root)
 
     def test_emitted_binary_rejected(self):
