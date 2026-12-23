@@ -12,7 +12,7 @@ I started working on this project to make the game more comfortable to play on n
 - Corrections to targeting cursors, interaction indicators, item and equipment boxes, and other interface elements.
 - A graphics-engine improvement that reduces unnecessary CPU activity and may improve battery life.
 - Original FUPatch device-specific improvements, Files app access and controller-related support.
-- **Japanese (日本語) as an optional sixth language** for the international iOS game, currently for the iPad Air 11-inch profile only. The five original languages stay available. See [Localization](https://github.com/Kolyn090/MHFU-Reunited/wiki/Localization).
+- **Japanese (日本語) as an optional sixth language** for the international iOS game, available for all seven device profiles. The five original languages stay available. Japanese was tested on an iPad Air (M2) and an iPhone 12. On all other models it has only been checked on a computer. See [Localization](https://github.com/Kolyn090/MHFU-Reunited/wiki/Localization).
 
 The additional interface improvements have primarily been developed and tested on the **iPad Air 11-inch (M2)**. See the [device compatibility guide](https://github.com/Kolyn090/MHFU-Reunited/wiki/Device-Compatibility) for available profiles and testing limitations.
 
@@ -32,7 +32,7 @@ These features are **not yet publicly available**. MHFU Reunited does not develo
 
 You will need your own original, decrypted international MHFU iOS 1.00.11 IPA and a compatible sideloading method. The patch is applied locally in your browser; your IPA is not uploaded, and the original file is not modified.
 
-To add Japanese, select **iPad Air 11-inch** and turn on **Add Japanese (日本語)**. You don't need any other file.
+To add Japanese, select your device and turn on **Add Japanese (日本語)**. It is off by default. You don't need any other file.
 
 This is experimental, heavily AI-assisted software. Unexpected bugs and data loss are possible. Use it at your own risk and **always back up your saves** before installing or updating.
 

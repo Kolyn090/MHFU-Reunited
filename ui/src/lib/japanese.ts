@@ -1,4 +1,4 @@
-/** Japanese for one device profile. The quest files, logos and language picture are made from the player's own IPA.
+/** Japanese for every device profile. The quest files, logos and language picture are made from the player's own IPA.
  * The eight message files come from patches/japanese-text.zip. Every file is checked before it is used. */
 import { inflateSync, unzipSync } from 'fflate'
 import data from '../../../patches/japanese.json'
@@ -8,7 +8,7 @@ import { PatchError, sha256Hex, type PatchManifest, type PatchStep } from './eng
 import type { Allocation } from './executableStorage'
 import { findEntry, readIndex, readMember, type RandomAccess } from './zip'
 
-export const JAPANESE_PROFILES: string[] = [data.profile]
+export const JAPANESE_PROFILES: string[] = data.profiles.map(p => p.id)
 const APP = 'Payload/MH Unite.app/'
 const LANGUAGES = [0, 0, 2, 1, 4, 3, 0] // language slot -> text block of the international files
 const POINTERS = [0x10, 0x08, 0x24, 0x1c, 0x0c, 0x20, 0x18, 0x14]
@@ -114,22 +114,22 @@ function buildPicture(original: Uint8Array): Uint8Array {
   return change.map((v, i) => v ^ original[i])
 }
 
-export function japaneseManifest(): PatchManifest {
-  const manifest: PatchManifest = structuredClone(MANIFEST)
-  const profile = manifest.profiles?.find(p => p.id === data.profile), ledger = manifest.executable_storage
-  requireValue(profile?.result_sha256 === data.base_sha256 && ledger, 'does not match this version of the patcher')
-  manifest.slice.intermediate_sha256.push(data.base_sha256)
+export function japaneseManifest(profileId: string): PatchManifest {
+  const manifest: PatchManifest = structuredClone(MANIFEST), japanese = data.profiles.find(p => p.id === profileId)
+  const profile = manifest.profiles?.find(p => p.id === profileId), ledger = manifest.executable_storage
+  requireValue(japanese && profile?.result_sha256 === japanese.base_sha256 && ledger, 'does not match this version of the patcher')
+  manifest.slice.intermediate_sha256.push(japanese.base_sha256)
   profile.steps.push(...(data.steps as PatchStep[]))
-  profile.native_result_sha256 = data.native_result_sha256
-  profile.result_sha256 = data.result_sha256
+  profile.native_result_sha256 = japanese.native_result_sha256
+  profile.result_sha256 = japanese.result_sha256
   ledger.allocations.push(...(data.allocations as Allocation[]))
   ledger.remaining_capacity = data.remaining_capacity
-  ledger.qualified.push(data.qualified)
+  ledger.qualified.push(japanese.qualified)
   for (const file of data.files) manifest.members_add.push({ name: APP + file.path, source: file.path, replace_existing: true })
   return manifest
 }
 
-export async function buildJapanese(source: RandomAccess, textPackage: Uint8Array, onProgress?: (done: number, total: number) => void) {
+export async function buildJapanese(source: RandomAccess, textPackage: Uint8Array, profileId: string, onProgress?: (done: number, total: number) => void) {
   requireValue(textPackage.length < 8 * 1024 * 1024 && await sha256Hex(textPackage) === data.text_sha256, 'text package integrity mismatch')
   const texts = unzipSync(textPackage), zip = await readIndex(source), additions = { ...ADDITIONS }
   const read = (path: string) => {
@@ -159,12 +159,12 @@ export async function buildJapanese(source: RandomAccess, textPackage: Uint8Arra
     additions[file.path] = bytes
     onProgress?.(++done, data.files.length)
   }
-  return { manifest: japaneseManifest(), additions }
+  return { manifest: japaneseManifest(profileId), additions }
 }
 
 export async function prepareJapanese(source: RandomAccess, profileId: string, onProgress?: (done: number, total: number) => void) {
   requireValue(JAPANESE_PROFILES.includes(profileId), 'not available for this device')
   const response = await fetch(textUrl)
   requireValue(response.ok, 'could not load the Japanese text')
-  return buildJapanese(source, new Uint8Array(await response.arrayBuffer()), onProgress)
+  return buildJapanese(source, new Uint8Array(await response.arrayBuffer()), profileId, onProgress)
 }
