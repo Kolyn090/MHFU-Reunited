@@ -119,107 +119,95 @@ function App() {
   const busy = phase === "patching";
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-white p-6 text-neutral-950">
-      <Card className="w-full max-w-[520px] gap-0 rounded-2xl border-neutral-200 py-0 shadow-none">
-        <CardContent className="p-7">
+    <main className="guild-shell">
+      <header className="guild-header">
+        <h1>MHFU REUNITED</h1>
+        <p>Browser Patcher</p>
+        <div className="guild-divider" aria-hidden="true"><span /></div>
+      </header>
+
+      <Card className="guild-panel">
+        <CardContent className="guild-content">
           {phase === "done" ? (
-            <div
-              data-testid="done"
-              className="flex flex-col items-center py-2 text-center"
-            >
-              <div className="grid size-11 place-items-center rounded-full border border-neutral-300">
-                <Check className="size-5" strokeWidth={2.5} />
+            <div data-testid="done" className="guild-complete">
+              <div className="guild-success-mark" aria-hidden="true">
+                <Check className="size-6" strokeWidth={2.5} />
               </div>
-              <h1 className="mt-4 text-[15px] font-semibold tracking-tight">
-                Patch complete
-              </h1>
-              <p className="mt-1.5 max-w-full break-all font-mono text-[12px] leading-relaxed text-neutral-500">
-                {outName} · {mb(outSize)}
-              </p>
-              {outProfile && (
-                <p className="mt-1 text-[11.5px] text-neutral-400">
-                  {outProfile}
-                </p>
-              )}
-              <div className="mt-5 flex gap-2">
-                <Button asChild data-testid="download-button">
+              <h2>Patch complete</h2>
+              <p className="guild-output-name">{outName} · {mb(outSize)}</p>
+              {outProfile && <p className="guild-muted">{outProfile}</p>}
+              <div className="guild-complete-actions">
+                <Button asChild className="guild-primary" data-testid="download-button">
                   <a href={downloadUrl} download={outName}>
                     <Download />
                     Download IPA
                   </a>
                 </Button>
-                <Button variant="ghost" onClick={reset}>
+                <Button className="guild-secondary" variant="ghost" onClick={reset}>
                   Patch another
                 </Button>
               </div>
-              <p className="mt-4 text-[11.5px] leading-relaxed text-neutral-400">
+              <p className="guild-muted">
                 Install with AltStore, Sideloadly or TrollStore — the IPA gets
                 re-signed on install.
               </p>
             </div>
           ) : (
             <>
-              <div className="mb-6">
-                <h1 className="text-[15px] font-semibold tracking-tight">
-                  MHFU Patcher
-                </h1>
-              </div>
-
-              <input
-                ref={inputRef}
-                data-testid="file-input"
-                type="file"
-                accept=".ipa,application/octet-stream"
-                className="sr-only"
-                onChange={(event) => {
-                  setFile(event.target.files?.[0] ?? null);
-                  setError("");
-                  if (phase === "error") setPhase("idle");
-                }}
-              />
-
-              <div className="flex items-center gap-2">
-                <Button
-                  data-testid="choose-button"
-                  variant="outline"
-                  className="h-10 shrink-0"
-                  onClick={() => inputRef.current?.click()}
-                  disabled={busy}
-                >
-                  <Upload />
-                  Choose IPA
-                </Button>
-                {file ? (
-                  <div className="flex min-w-0 flex-1 items-center gap-1 text-[12px] text-neutral-500">
-                    <span className="truncate">{file.name}</span>
-                    <span className="shrink-0 text-neutral-400">
-                      · {mb(file.size)}
-                    </span>
-                    {!busy && (
-                      <button
-                        type="button"
-                        aria-label="Remove file"
-                        className="ml-1 shrink-0 text-neutral-400 hover:text-neutral-900"
-                        onClick={reset}
-                      >
-                        <X className="size-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <span className="text-[12px] text-neutral-400">
-                    No file selected
-                  </span>
-                )}
-              </div>
+              <section className="guild-section" aria-labelledby="ipa-label">
+                <h2 id="ipa-label">Original IPA</h2>
+                <input
+                  ref={inputRef}
+                  data-testid="file-input"
+                  type="file"
+                  accept=".ipa,application/octet-stream"
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-label="Original IPA"
+                  onChange={(event) => {
+                    setFile(event.target.files?.[0] ?? null);
+                    setError("");
+                    if (phase === "error") setPhase("idle");
+                  }}
+                />
+                <div className="guild-file">
+                  <Button
+                    data-testid="choose-button"
+                    variant="outline"
+                    className="guild-secondary"
+                    onClick={() => inputRef.current?.click()}
+                    disabled={busy}
+                  >
+                    <Upload />
+                    Choose IPA
+                  </Button>
+                  {file ? (
+                    <div className="guild-file-details">
+                      <div className="guild-file-text" aria-live="polite">
+                        <span className="guild-filename" title={file.name}>{file.name}</span>
+                        <span className="guild-muted">{mb(file.size)}</span>
+                      </div>
+                      {!busy && (
+                        <button
+                          type="button"
+                          aria-label="Remove file"
+                          className="guild-remove"
+                          onClick={reset}
+                        >
+                          <X className="size-4" />
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="guild-muted">No file selected</span>
+                  )}
+                </div>
+              </section>
 
               {PROFILES.length > 0 && (
-                <div className="mt-5">
-                  <div className="mb-2 flex items-baseline justify-between">
-                    <span className="text-[12px] font-medium">Device model</span>
-                    <span className="text-[11px] text-neutral-400">Pick one</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
+                <section className="guild-section" aria-labelledby="device-label">
+                  <h2 id="device-label">Device model</h2>
+                  <div className="guild-profiles">
                     {PROFILES.map((profile) => {
                       const selected = profileId === profile.id;
                       return (
@@ -229,36 +217,36 @@ function App() {
                           variant={selected ? "default" : "outline"}
                           aria-pressed={selected}
                           disabled={busy}
-                          className="h-auto min-h-10 flex-col items-start justify-center gap-0 whitespace-normal px-2.5 py-1.5 text-left"
+                          className="guild-profile"
                           onClick={() => {
                             setProfileId(profile.id);
                             if (!MHNET_PROFILES.includes(profile.id)) setEnableMhnet(false);
                             setError("");
                           }}
                         >
-                          <span className="text-[11.5px] leading-tight font-medium">
-                            {profile.label}
-                          </span>
+                          <span>{profile.label}</span>
+                          {selected && <Check className="size-4" aria-hidden="true" />}
                         </Button>
                       );
                     })}
                   </div>
-                </div>
+                </section>
               )}
 
-              {MHNET_PROFILES.includes(profileId) && <label className="flex gap-2 text-sm mt-3">
+              {MHNET_PROFILES.includes(profileId) && <label className="guild-checkbox">
                 <input type="checkbox" checked={enableMhnet} disabled={busy} onChange={e => setEnableMhnet(e.target.checked)} />
-                Enable MHNet (local binary package)
+                Enable MHnet (local binary package)
               </label>}
+
               <Button
                 data-testid="patch-button"
-                className="mt-2.5 h-10 w-full"
+                className="guild-primary guild-patch"
                 onClick={() => void runPatch()}
                 disabled={!file || busy || (PROFILES.length > 0 && !profileId)}
               >
                 {busy ? (
                   <>
-                    <Loader2 className="animate-spin" />
+                    <Loader2 className="guild-spinner" aria-hidden="true" />
                     Patching
                   </>
                 ) : (
@@ -267,47 +255,41 @@ function App() {
               </Button>
 
               {busy && (
-                <div data-testid="progress" className="mt-5 space-y-2">
-                  <Progress value={pct} />
-                  <div className="flex items-baseline justify-between gap-4 text-[11.5px] text-neutral-500">
-                    <span className="truncate">{detail || "Working…"}</span>
+                <div data-testid="progress" className="guild-progress">
+                  <Progress value={pct} aria-label="Patching progress" />
+                  <div className="guild-progress-text" role="status">
+                    <span>{detail || "Working…"}</span>
                     <span className="tabular-nums">{Math.round(pct)}%</span>
                   </div>
                 </div>
               )}
 
               {phase === "error" && (
-                <div
-                  data-testid="error"
-                  className="mt-4 flex items-start gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-[12.5px] leading-relaxed text-neutral-800"
-                >
-                  <AlertCircle className="mt-px size-4 shrink-0" />
-                  <span className="break-words whitespace-pre-wrap">
-                    {error}
-                  </span>
+                <div data-testid="error" className="guild-error" role="alert">
+                  <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                  <span>{error}</span>
                 </div>
               )}
-
-              <p className="mt-4 text-[11.5px] leading-relaxed text-neutral-400">
-                Everything runs in this browser tab — the IPA is never uploaded.
-                The original file is not modified.
-              </p>
-
-              <p className="mt-2 text-xs">
-                <a
-                  href="https://github.com/Kolyn090/MHnet"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-blue-500 hover:text-blue-400 hover:underline transition-colors"
-                >
-                  Read the MHnet user guide ↗
-                </a>
-              </p>
             </>
           )}
+
+          <p className="guild-privacy">
+            Everything runs in this browser tab — the IPA is never uploaded.
+            The original file is not modified.
+          </p>
         </CardContent>
       </Card>
-    </div>
+
+      <footer className="guild-footer">
+        <nav aria-label="Project links">
+          <a href="https://github.com/Kolyn090/MHFU-Reunited/wiki/Getting-Started" target="_blank" rel="noopener noreferrer">User Guide</a>
+          <a href="https://github.com/Kolyn090/MHFU-Reunited" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/Kolyn090/MHFU-Reunited/wiki/Credits-and-Acknowledgements" target="_blank" rel="noopener noreferrer">Credits</a>
+        </nav>
+        <p>Original game by Capcom. Unofficial patcher based on <a href="https://github.com/Fairuzzzzz/FUPatch" target="_blank" rel="noopener noreferrer">Fairuzzzzz's FUPatch</a>.</p>
+      </footer>
+      <p className="guild-tagline">The hunt never ended.</p>
+    </main>
   );
 }
 
