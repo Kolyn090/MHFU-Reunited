@@ -16,7 +16,7 @@ const assets: Record<string, string> = {
 const names = [...Object.keys(assets), 'patches/overlay.json', 'licenses/NOTICE.txt', 'licenses/ppsspp.txt', 'licenses/aemu.txt'].sort()
 const decode = (b: Uint8Array) => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(b))
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-function requireValue(ok: unknown, message: string): asserts ok { if (!ok) throw new PatchError('MHNet package: ' + message) }
+function requireValue(ok: unknown, message: string): asserts ok { if (!ok) throw new PatchError('MHnet package: ' + message) }
 
 // Only accepts an archive pinned by the local importer. SHA-256 is not a signature.
 export async function consumeMhnet(data: Uint8Array, digest: string, profileId: string) {
@@ -39,7 +39,7 @@ export async function consumeMhnet(data: Uint8Array, digest: string, profileId: 
   requireValue(decode(payload['config/mhnet.json']).schema === 2 && decode(payload['config/servers.json']).schema === 1, 'configuration schema mismatch')
   const overlay = decode(payload['patches/overlay.json'])
   requireValue(overlay.schema === 1 && overlay.base_manifest_sha256 === meta.base_manifest_sha256, 'overlay mismatch')
-  requireValue(same(Object.keys(overlay.profiles).sort(), ['ipad-air-m2', 'iphone12-14'].sort()) && overlay.profiles[profileId], 'unsupported MHNet profile')
+  requireValue(same(Object.keys(overlay.profiles).sort(), ['ipad-air-m2', 'iphone12-14'].sort()) && overlay.profiles[profileId], 'unsupported MHnet profile')
   const manifest: PatchManifest = structuredClone(MANIFEST)
   const additions = { ...ADDITIONS }
   manifest.id += '-mhnet'
@@ -56,7 +56,7 @@ export async function consumeMhnet(data: Uint8Array, digest: string, profileId: 
     additions[name] = payload[name]
     manifest.members_add.push({ name: 'Payload/MH Unite.app/' + target, source: name, replace_existing: true })
   }
-  manifest.info_changes.set = { ...manifest.info_changes.set, NSLocalNetworkUsageDescription: 'MHNet connects to other hunters and multiplayer servers.' }
+  manifest.info_changes.set = { ...manifest.info_changes.set, NSLocalNetworkUsageDescription: 'MHnet connects to other hunters and multiplayer servers.' }
   return { manifest, additions }
 }
 export async function prepareMhnet(profileId: string) {

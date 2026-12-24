@@ -14,7 +14,7 @@ def verify(root):
     root = Path(root).resolve()
     index = json.loads((root / 'patches/mhnet-package-index.json').read_text())
     if index != EMPTY_INDEX or type(index.get('schema')) is not int:
-        raise ValueError('publication requires an empty MHNet package index')
+        raise ValueError('publication requires an empty MHnet package index')
     package_dir = root / 'patches/mhnet-package'
     if package_dir.is_symlink() or (package_dir.exists() and any(package_dir.rglob('*'))):
         raise ValueError('runtime package directory must be absent or empty')

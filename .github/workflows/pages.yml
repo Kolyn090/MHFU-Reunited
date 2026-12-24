@@ -25,6 +25,9 @@ jobs:
           cache: npm
           cache-dependency-path: ui/package-lock.json
 
+      - name: Check MHnet branding
+        run: python3 tools/check_branding.py
+
       - name: Reject runtime packages and incomplete source-only assets
         run: python3 tools/check_public_distribution.py
 

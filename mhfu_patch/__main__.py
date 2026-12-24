@@ -161,7 +161,7 @@ def build_parser():
     p.add_argument('--dry-run', action='store_true')
     p.add_argument('--force', action='store_true', help='overwrite the output file')
     p.add_argument('--patch-set')
-    p.add_argument('--mhnet', action='store_true', help='opt in to the locally imported MHNet binary package')
+    p.add_argument('--mhnet', action='store_true', help='opt in to the locally imported MHnet binary package')
     p.add_argument('--profile', help='device profile id (inspect --json lists them)')
     p.set_defaults(func=cmd_patch)
 

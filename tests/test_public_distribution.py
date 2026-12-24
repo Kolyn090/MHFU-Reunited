@@ -28,7 +28,7 @@ class PublicDistributionTests(unittest.TestCase):
 
     def test_nonempty_index_rejected(self):
         self.index.write_text(json.dumps({**EMPTY_INDEX, 'package_sha256': '0' * 64}))
-        with self.assertRaisesRegex(ValueError, 'empty MHNet'):
+        with self.assertRaisesRegex(ValueError, 'empty MHnet'):
             verify(self.root)
 
     def test_source_package_rejected(self):

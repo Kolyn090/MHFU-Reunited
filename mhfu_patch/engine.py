@@ -292,7 +292,7 @@ def patch(ipa_path, out_path, version=None, keep_fat=False, dry_run=False,
             profile = profile or mf.default_profile(ordinary)['id']
             integrated = bp.compose(binary_package, ordinary, profile)
         except (ValueError, OSError) as exc:
-            raise PatchError('MHNet package: ' + str(exc)) from exc
+            raise PatchError('MHnet package: ' + str(exc)) from exc
     _emit(on_event, 'inspect', 1, 'reading IPA')
     info = look(ipa_path, patch_set=patch_set, directory=directory,
                 profile_id=profile, _manifest=integrated)

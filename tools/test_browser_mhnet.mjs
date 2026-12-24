@@ -68,7 +68,7 @@ test('package digest and compatibility rejection before patching', async () => {
   const altered = zipSync({ ...members, 'runtime/libmhnet_native.dylib': new Uint8Array([0]) })
   await assert.rejects(browser.consumeMhnet(altered, await browser.sha256Hex(altered), 'ipad-air-m2'))
 })
-test('both MHNet profiles and replacement of stale bundled runtime', async () => {
+test('both MHnet profiles and replacement of stale bundled runtime', async () => {
   for (const profile of ['ipad-air-m2','iphone12-14']) {
     const integrated = await browser.consumeMhnet(packageBytes, digest, profile)
     const first = await patch(input, integrated.manifest, profile, integrated.additions)

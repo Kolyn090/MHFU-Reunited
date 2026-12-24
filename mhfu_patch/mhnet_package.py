@@ -1,4 +1,4 @@
-"""Versioned binary-package contract; contains no MHNet protocol implementation."""
+"""Versioned binary-package contract; contains no MHnet protocol implementation."""
 import copy
 import hashlib
 import io
@@ -182,10 +182,10 @@ def read_package(data, expected_sha256, raw_manifest):
 
 def compose(package, ordinary, profile):
     overlay = package['overlay']
-    require(profile in overlay['profiles'], 'MHNet is unavailable for this device profile')
+    require(profile in overlay['profiles'], 'MHnet is unavailable for this device profile')
     m = copy.deepcopy(ordinary)
     m['id'] += '-mhnet'
-    m.setdefault('features', []).append({'id': 'mhnet', 'title': 'Optional MHNet runtime'})
+    m.setdefault('features', []).append({'id': 'mhnet', 'title': 'Optional MHnet runtime'})
     known = overlay.get('known_mhnet_input_sha256', [])
     require(isinstance(known, list), 'invalid known input hashes')
     require(all(isinstance(x, str) and HEX.fullmatch(x) for x in known), 'invalid known input hash')
@@ -195,13 +195,13 @@ def compose(package, ordinary, profile):
             o = overlay['profiles'][p['id']]
             p['steps'] += copy.deepcopy(o['steps'])
             p['result_sha256'] = o['result_sha256']
-    m['info_changes']['set']['NSLocalNetworkUsageDescription'] = 'MHNet connects to other hunters and multiplayer servers.'
+    m['info_changes']['set']['NSLocalNetworkUsageDescription'] = 'MHnet connects to other hunters and multiplayer servers.'
     return m
 
 def installed(root):
     root = Path(root)
     index = parse((root/'patches/mhnet-package-index.json').read_bytes())
-    require(index.get('schema') == 1 and index.get('package_sha256'), 'no MHNet binary package installed')
+    require(index.get('schema') == 1 and index.get('package_sha256'), 'no MHnet binary package installed')
     result = read_package((root/'patches/mhnet-package/package.zip').read_bytes(), index['package_sha256'], (root/'patches/mhfu-ios.json').read_bytes())
     require(index['version'] == result['metadata']['package_version'] and index['profiles'] == sorted(result['overlay']['profiles']), 'installed metadata mismatch')
     return result
