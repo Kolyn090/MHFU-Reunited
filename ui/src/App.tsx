@@ -296,6 +296,7 @@ function App() {
       <footer className="guild-footer">
         <nav aria-label="Project links">
           <a href="https://github.com/Kolyn090/MHFU-Reunited/wiki/Getting-Started" target="_blank" rel="noopener noreferrer">User Guide</a>
+          <a href="https://github.com/Kolyn090/MHFU-Reunited/wiki/Log-of-Changes" target="_blank" rel="noopener noreferrer">Log of Changes</a>
           <a href="https://github.com/Kolyn090/MHFU-Reunited" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="https://github.com/Kolyn090/MHFU-Reunited/wiki/Credits-and-Acknowledgements" target="_blank" rel="noopener noreferrer">Credits</a>
         </nav>
