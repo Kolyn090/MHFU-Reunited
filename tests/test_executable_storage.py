@@ -22,10 +22,28 @@ ALLOCATIONS = [
     (OPERATIONS, 'ipad-inventory', 8832, 1540, 16, [INVENTORY], '9a0f7556c9eb63eaeb2c112c581b06a91f055fec809bc2bc0efc971b186591a5'),
 ]
 USED = 3996 + 4820 + 1540
-# Accepted ordinary iPad Air M2 executable (physically tested).
-IPAD_RESULT = 'e2974bef01d23e76f8161fd0c679cdf121aa2299f577ea92823a032509d57d4d'
-IPAD_NATIVE = '4559e428082d026484d367f3f92b5afbfdc8a9fddfa3a70b6e192236f01bd54e'
-# Results of the previous release (native, with storage), still accepted as upgrade inputs.
+# iPad Air M2 executable with the Gallery and Guild Card corrections.
+IPAD_RESULT = '898775c9a3394505205ea4f6f0ee30a942053292fbd779a38d96bb18a67f14f9'
+IPAD_NATIVE = 'e384d86447850c0b011ca8b16f64a13d86b9f8e11a4d5a35071b51b97ba4c927'
+# Results of the release before the Gallery and Guild Card corrections (native, with storage), still accepted as upgrade inputs.
+RELEASED = {
+    'iphone11-xr': ('97a805b87e21d3fd12cfb1220181a6314bb7dcd310f13db7a3c08c497420f67b',
+        'de0b24a9564926c0e9b21dcdf9e54ccd80fe002e92247a45a0efaccc414cd891'),
+    'iphone11-pro': ('c3443f81c0d578e8aa68dfe8323c9f376ac27c737d344b1c4b70a1cc3b940870',
+        'e1960b2745b45c57ce8df4ee0c2552ff98843f2ec55810aea1961309a4faa006'),
+    'iphone12-14': ('35889672ad22f980d39db24f956cbac237f194ffae60fc90d35b5965230efe7d',
+        '23570e8723a4ec6152a72f3653c0c73413d229b8da80b65d04e1968dfd400e3a'),
+    'iphone14pro-15': ('a9f37731bbe59df9f4a7e30c1fffb1a45bf20213656ceb4cf70b7e8f9ac34252',
+        '0678898cc06b74a9c7bfe02e284c7a7709d5a3c3605c2ec6fb32662324e56c90'),
+    'iphone14-15-promax': ('88b70c8bcc999586842d790bc5fcb2bb49882e255aa33812cd31439a82760910',
+        'b4f009fb8b799548a525e014e1d80148de145b29232036feb1e72becd838e4b7'),
+    'iphone16-17': ('a9f37731bbe59df9f4a7e30c1fffb1a45bf20213656ceb4cf70b7e8f9ac34252',
+        '0678898cc06b74a9c7bfe02e284c7a7709d5a3c3605c2ec6fb32662324e56c90'),
+    'ipad-air-m2': ('4559e428082d026484d367f3f92b5afbfdc8a9fddfa3a70b6e192236f01bd54e',
+        'e2974bef01d23e76f8161fd0c679cdf121aa2299f577ea92823a032509d57d4d'),
+}
+CORRECTIONS = ('gallery', 'ipad-guild-card')
+# Results of the release before that one, also accepted.
 PREVIOUS = {
     'iphone11-xr': ('66cf265f25434b525eaf59c6792bd1326b5462de3644bec5faba9373f5122332',
                     'e358c36e7025118317a9355ddaa88dfc0f5037f1ffa4a89e90d32d2471f59ca9'),
@@ -57,9 +75,19 @@ def inventory_steps(m):
     return [s for s in ipad(m)['steps'] if s['feature'] == 'ipad-inventory']
 
 
-def previous_manifest(m):
-    """The manifest steps and pins of the previous release."""
+def released_manifest(m):
+    """The manifest steps and pins of the release before the Gallery and Guild Card corrections."""
     m = copy.deepcopy(m)
+    m['binary_steps'] = [s for s in m['binary_steps'] if s['feature'] not in CORRECTIONS]
+    for p in m['profiles']:
+        p['steps'] = [s for s in p['steps'] if s['feature'] not in CORRECTIONS]
+        p['native_result_sha256'], p['result_sha256'] = RELEASED[p['id']]
+    return m
+
+
+def previous_manifest(m):
+    """The manifest steps and pins of the release before the released one."""
+    m = released_manifest(m)
     m['binary_steps'] = [s for s in m['binary_steps'] if s['feature'] != 'status-resistance-colons']
     target = ipad(m)
     target['steps'] = [s for s in target['steps'] if s['feature'] != 'ipad-right-controller'
@@ -158,21 +186,36 @@ class StorageBinaryTest(unittest.TestCase):
                 else:
                     self.assertEqual(segment, BRK * (storage.CAP // 4))
         self.assertEqual(storage.sha(self.out['ipad-air-m2']), IPAD_RESULT)
+        self.assertEqual(ipad(self.m)['native_result_sha256'], IPAD_NATIVE)
+
+    def test_corrections_change_only_their_words(self):
+        """Every profile gains the Gallery words. Only the iPad gains the Guild Card words."""
+        released = released_manifest(self.m)
+        for p in self.m['profiles']:
+            with self.subTest(profile=p['id']):
+                changed = bytearray(engine.apply_steps(self.orig, released, profile=p['id'])[0])
+                self.assertEqual(storage.sha(bytes(changed)), RELEASED[p['id']][1])
+                steps = [s for s in self.m['binary_steps'] + p['steps'] if s['feature'] in CORRECTIONS]
+                self.assertEqual(sum(len(s['replace']) // 2 for s in steps), 80 if p['id'] == 'ipad-air-m2' else 72)
+                for s in steps:
+                    off = int(s['vaddr'], 16) - 0x100000000
+                    self.assertEqual(changed[off:off + len(s['expect']) // 2].hex(), s['expect'])
+                    changed[off:off + len(s['replace']) // 2] = bytes.fromhex(s['replace'])
+                self.assertEqual(bytes(changed), self.out[p['id']])
 
     def test_only_listed_steps_change_the_previous_release(self):
         """iPhone results gain only the colon words; iPad also gains its hook words."""
-        before = previous_manifest(self.m)
-        for p in self.m['profiles']:
+        before, released = previous_manifest(self.m), released_manifest(self.m)
+        for p in released['profiles']:
             with self.subTest(profile=p['id']):
                 old = engine.apply_steps(self.orig, before, profile=p['id'])[0]
                 self.assertEqual(storage.sha(old), PREVIOUS[p['id']][1])
                 old = storage.normalize(old, self.m['executable_storage'])
-                new = storage.normalize(self.out[p['id']], self.m['executable_storage'])
+                new = storage.normalize(engine.apply_steps(self.orig, released, profile=p['id'])[0], self.m['executable_storage'])
                 self.assertEqual(storage.sha(new), p['native_result_sha256'])
                 changed = bytearray(old)
                 changed[COLON:COLON + 8] = bytes.fromhex('a80900f008d946bd')
                 if p['id'] == 'ipad-air-m2':
-                    self.assertEqual(storage.sha(new), IPAD_NATIVE)
                     previous = {s['id']: s['replace'] for s in ipad(before)['steps']}
                     for step in p['steps']:
                         if previous.get(step['id']) != step['replace']:
@@ -205,7 +248,8 @@ class StorageBinaryTest(unittest.TestCase):
         for p in self.m['profiles']:
             target = self.out[p['id']]
             old = engine.apply_steps(self.orig, previous, profile=p['id'])[0]
-            sources = {'result': target, 'native': storage.normalize(target, ledger),
+            published = engine.apply_steps(self.orig, released_manifest(self.m), profile=p['id'])[0]
+            sources = {'result': target, 'released': published, 'released native': storage.normalize(published, ledger), 'native': storage.normalize(target, ledger),
                        'previous': old, 'previous native': storage.normalize(old, ledger)}
             if p['id'] == 'ipad-air-m2':
                 sources['before inventory'] = engine.apply_steps(self.orig, legacy, profile=p['id'])[0]

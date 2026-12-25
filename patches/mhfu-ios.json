@@ -46,10 +46,22 @@
       "a97a46e754db4e4775dbe450e8d32b816342f8707e01ccb6b4fcc66f99c2d2a5",
       "5bd3462d82b6127a6b31baa87ea6c35a2ff6da3e132b5db4f9e7db8669a23058",
       "2f9f2f827e675d4e8a0d0913f5b93cd4ffe1edfec3f6447914ab9e5c0d6b37c4",
-      "4559e428082d026484d367f3f92b5afbfdc8a9fddfa3a70b6e192236f01bd54e"
+      "4559e428082d026484d367f3f92b5afbfdc8a9fddfa3a70b6e192236f01bd54e",
+      "de0b24a9564926c0e9b21dcdf9e54ccd80fe002e92247a45a0efaccc414cd891",
+      "d30773ce036b1436c4b866c02c5f66e014c08953dfb2d949371babf26cfba5f0",
+      "e1960b2745b45c57ce8df4ee0c2552ff98843f2ec55810aea1961309a4faa006",
+      "52e391c799f221c7a25cc57baec6b995cce3f4769f8bb3cde165f2dfdde3d2bf",
+      "23570e8723a4ec6152a72f3653c0c73413d229b8da80b65d04e1968dfd400e3a",
+      "57b35131e02e5b4e36d24e5a3a619ba9342000134dfde1142f59d9a20a6841bb",
+      "0678898cc06b74a9c7bfe02e284c7a7709d5a3c3605c2ec6fb32662324e56c90",
+      "b424f0aeb65734cf36593564c5f1471d797a874eeee9b8af64f465b641702e08",
+      "b4f009fb8b799548a525e014e1d80148de145b29232036feb1e72becd838e4b7",
+      "2f19529a05164ce58cb3ae052b23dd1fdb58c421d042f65cbd1f0be975b70621",
+      "e2974bef01d23e76f8161fd0c679cdf121aa2299f577ea92823a032509d57d4d",
+      "e384d86447850c0b011ca8b16f64a13d86b9f8e11a4d5a35071b51b97ba4c927"
     ],
-    "result_sha256": "23570e8723a4ec6152a72f3653c0c73413d229b8da80b65d04e1968dfd400e3a",
-    "native_result_sha256": "35889672ad22f980d39db24f956cbac237f194ffae60fc90d35b5965230efe7d"
+    "result_sha256": "6f5f3b998f2052bd2bd5138a702c815b7641b286bf7ebc155a39078e7bb44798",
+    "native_result_sha256": "57b35131e02e5b4e36d24e5a3a619ba9342000134dfde1142f59d9a20a6841bb"
   },
   "features": [
     {
@@ -119,6 +131,14 @@
     {
       "id": "ipad-right-controller",
       "title": "iPad right-side gameplay controller size and position"
+    },
+    {
+      "id": "gallery",
+      "title": "Gallery list text, highlight and arrow touch areas aligned with the panel"
+    },
+    {
+      "id": "ipad-guild-card",
+      "title": "iPad Guild Card close button position"
     }
   ],
   "profiles": [
@@ -126,7 +146,7 @@
       "id": "iphone11-xr",
       "label": "iPhone 11 / XR",
       "note": "2x \u00b7 44 pt \u00b7 crash guard",
-      "result_sha256": "de0b24a9564926c0e9b21dcdf9e54ccd80fe002e92247a45a0efaccc414cd891",
+      "result_sha256": "4061b97d581acabd89a94e93688865e716699f6724e04c4cd6bc58bf509d1376",
       "overrides": [
         {
           "id": "safe-area.34",
@@ -163,13 +183,13 @@
           "note": "load only when Cockpit is non-null"
         }
       ],
-      "native_result_sha256": "97a805b87e21d3fd12cfb1220181a6314bb7dcd310f13db7a3c08c497420f67b"
+      "native_result_sha256": "d30773ce036b1436c4b866c02c5f66e014c08953dfb2d949371babf26cfba5f0"
     },
     {
       "id": "iphone11-pro",
       "label": "iPhone 11 Pro / Pro Max",
       "note": "3x \u00b7 44 pt",
-      "result_sha256": "e1960b2745b45c57ce8df4ee0c2552ff98843f2ec55810aea1961309a4faa006",
+      "result_sha256": "97687e98aa5f6f5f895c69e3fbf6a540c2249c0853cad161d312310c01e527f3",
       "overrides": [
         {
           "id": "safe-area.34",
@@ -177,22 +197,22 @@
         }
       ],
       "steps": [],
-      "native_result_sha256": "c3443f81c0d578e8aa68dfe8323c9f376ac27c737d344b1c4b70a1cc3b940870"
+      "native_result_sha256": "52e391c799f221c7a25cc57baec6b995cce3f4769f8bb3cde165f2dfdde3d2bf"
     },
     {
       "id": "iphone12-14",
       "label": "iPhone 12 / 13 / 14",
       "note": "3x \u00b7 47 pt \u00b7 default",
       "default": true,
-      "result_sha256": "23570e8723a4ec6152a72f3653c0c73413d229b8da80b65d04e1968dfd400e3a",
+      "result_sha256": "6f5f3b998f2052bd2bd5138a702c815b7641b286bf7ebc155a39078e7bb44798",
       "steps": [],
-      "native_result_sha256": "35889672ad22f980d39db24f956cbac237f194ffae60fc90d35b5965230efe7d"
+      "native_result_sha256": "57b35131e02e5b4e36d24e5a3a619ba9342000134dfde1142f59d9a20a6841bb"
     },
     {
       "id": "iphone14pro-15",
       "label": "iPhone 14 Pro / 15",
       "note": "3x \u00b7 59 pt",
-      "result_sha256": "0678898cc06b74a9c7bfe02e284c7a7709d5a3c3605c2ec6fb32662324e56c90",
+      "result_sha256": "325bea923ee4c01dd07b1c39374455054ea75183d0bf50e4d89153805ac4f083",
       "overrides": [
         {
           "id": "safe-area.34",
@@ -200,13 +220,13 @@
         }
       ],
       "steps": [],
-      "native_result_sha256": "a9f37731bbe59df9f4a7e30c1fffb1a45bf20213656ceb4cf70b7e8f9ac34252"
+      "native_result_sha256": "b424f0aeb65734cf36593564c5f1471d797a874eeee9b8af64f465b641702e08"
     },
     {
       "id": "iphone14-15-promax",
       "label": "iPhone 14 Pro Max / 15 Plus / 15 Pro Max",
       "note": "3x \u00b7 59 pt \u00b7 1.764",
-      "result_sha256": "b4f009fb8b799548a525e014e1d80148de145b29232036feb1e72becd838e4b7",
+      "result_sha256": "09948a630a8348ce6186233260071cf04d136ba0ba43b19b1ec995c96c1967fa",
       "overrides": [
         {
           "id": "safe-area.34",
@@ -218,13 +238,13 @@
         }
       ],
       "steps": [],
-      "native_result_sha256": "88b70c8bcc999586842d790bc5fcb2bb49882e255aa33812cd31439a82760910"
+      "native_result_sha256": "2f19529a05164ce58cb3ae052b23dd1fdb58c421d042f65cbd1f0be975b70621"
     },
     {
       "id": "iphone16-17",
       "label": "iPhone 16 / 17",
       "note": "generic \u00b7 3x \u00b7 59 pt",
-      "result_sha256": "0678898cc06b74a9c7bfe02e284c7a7709d5a3c3605c2ec6fb32662324e56c90",
+      "result_sha256": "325bea923ee4c01dd07b1c39374455054ea75183d0bf50e4d89153805ac4f083",
       "overrides": [
         {
           "id": "safe-area.34",
@@ -232,14 +252,14 @@
         }
       ],
       "steps": [],
-      "native_result_sha256": "a9f37731bbe59df9f4a7e30c1fffb1a45bf20213656ceb4cf70b7e8f9ac34252"
+      "native_result_sha256": "b424f0aeb65734cf36593564c5f1471d797a874eeee9b8af64f465b641702e08"
     },
     {
       "id": "ipad-air-m2",
       "label": "iPad Air 11-inch",
       "note": "Native iPad layout, gesture deferral and loading corrections, including physically verified chat, shell and bottle buttons.",
       "default": false,
-      "result_sha256": "e2974bef01d23e76f8161fd0c679cdf121aa2299f577ea92823a032509d57d4d",
+      "result_sha256": "898775c9a3394505205ea4f6f0ee30a942053292fbd779a38d96bb18a67f14f9",
       "overrides": [
         {
           "id": "safe-area.34",
@@ -540,6 +560,22 @@
           "expect": "6003221e",
           "replace": "ea1f7b15",
           "feature": "ipad-right-controller"
+        },
+        {
+          "id": "ipad.guild_card.close.1",
+          "feature": "ipad-guild-card",
+          "vaddr": "0x10039E0A8",
+          "expect": "0b150fb9",
+          "replace": "0f150fb9",
+          "note": "UI-01 close button picture: Y 5 to 42 units"
+        },
+        {
+          "id": "ipad.guild_card.close.2",
+          "feature": "ipad-guild-card",
+          "vaddr": "0x10039E0C4",
+          "expect": "0b450fb9",
+          "replace": "0f450fb9",
+          "note": "UI-01 close button pressed picture: Y 5 to 42 units"
         }
       ],
       "info_changes": {
@@ -550,7 +586,7 @@
           ]
         }
       },
-      "native_result_sha256": "4559e428082d026484d367f3f92b5afbfdc8a9fddfa3a70b6e192236f01bd54e"
+      "native_result_sha256": "e384d86447850c0b011ca8b16f64a13d86b9f8e11a4d5a35071b51b97ba4c927"
     }
   ],
   "binary_steps": [
@@ -848,6 +884,46 @@
       "expect": "e80900b008bd45bd",
       "replace": "a80900f008d946bd",
       "note": "Retarget only the page-one resistance colon offset to existing 140.0 literal."
+    },
+    {
+      "id": "gallery.1",
+      "feature": "gallery",
+      "vaddr": "0x1003EE820",
+      "expect": "0008281e1300381e800340f958adfd9708f4181e7302084b",
+      "replace": "0190241e0108211e2800381ef39f40797302080b1f2003d5",
+      "note": "UI-03 highlight: panel X + int(10 * scale)"
+    },
+    {
+      "id": "gallery.2",
+      "feature": "gallery",
+      "vaddr": "0x1003EE910",
+      "expect": "0008281e1500381e800340f91cadfd9708f4181eb902084b",
+      "replace": "0190241e0108211e2800381ef99f40793903080b1f2003d5",
+      "note": "UI-02 row text: panel X + int(10 * scale)"
+    },
+    {
+      "id": "gallery.3",
+      "feature": "gallery",
+      "vaddr": "0x100397F84",
+      "expect": "e9090090",
+      "replace": "4962a852",
+      "note": "UI-04 arrow touch areas: 146 units instead of 156"
+    },
+    {
+      "id": "gallery.4",
+      "feature": "gallery",
+      "vaddr": "0x100397F94",
+      "expect": "20b14abd",
+      "replace": "2001271e",
+      "note": "UI-04 arrow touch areas: 146 units instead of 156"
+    },
+    {
+      "id": "gallery.5",
+      "feature": "gallery",
+      "vaddr": "0x100397FD8",
+      "expect": "690100798bbf85526b020b8b69010079",
+      "replace": "ace3587829010c0b6901007969c11e78",
+      "note": "UI-04 arrow touch areas: start at the panel"
     }
   ],
   "members_remove": {
@@ -1027,6 +1103,46 @@
       {
         "native_sha256": "4559e428082d026484d367f3f92b5afbfdc8a9fddfa3a70b6e192236f01bd54e",
         "expanded_sha256": "e2974bef01d23e76f8161fd0c679cdf121aa2299f577ea92823a032509d57d4d",
+        "header_end": 5136,
+        "allocations": [
+          "ipad.inventory-layout",
+          "ipad.right-controller",
+          "ipad.inventory-operations"
+        ]
+      },
+      {
+        "native_sha256": "d30773ce036b1436c4b866c02c5f66e014c08953dfb2d949371babf26cfba5f0",
+        "expanded_sha256": "4061b97d581acabd89a94e93688865e716699f6724e04c4cd6bc58bf509d1376",
+        "header_end": 5136,
+        "allocations": []
+      },
+      {
+        "native_sha256": "52e391c799f221c7a25cc57baec6b995cce3f4769f8bb3cde165f2dfdde3d2bf",
+        "expanded_sha256": "97687e98aa5f6f5f895c69e3fbf6a540c2249c0853cad161d312310c01e527f3",
+        "header_end": 5136,
+        "allocations": []
+      },
+      {
+        "native_sha256": "57b35131e02e5b4e36d24e5a3a619ba9342000134dfde1142f59d9a20a6841bb",
+        "expanded_sha256": "6f5f3b998f2052bd2bd5138a702c815b7641b286bf7ebc155a39078e7bb44798",
+        "header_end": 5136,
+        "allocations": []
+      },
+      {
+        "native_sha256": "b424f0aeb65734cf36593564c5f1471d797a874eeee9b8af64f465b641702e08",
+        "expanded_sha256": "325bea923ee4c01dd07b1c39374455054ea75183d0bf50e4d89153805ac4f083",
+        "header_end": 5136,
+        "allocations": []
+      },
+      {
+        "native_sha256": "2f19529a05164ce58cb3ae052b23dd1fdb58c421d042f65cbd1f0be975b70621",
+        "expanded_sha256": "09948a630a8348ce6186233260071cf04d136ba0ba43b19b1ec995c96c1967fa",
+        "header_end": 5136,
+        "allocations": []
+      },
+      {
+        "native_sha256": "e384d86447850c0b011ca8b16f64a13d86b9f8e11a4d5a35071b51b97ba4c927",
+        "expanded_sha256": "898775c9a3394505205ea4f6f0ee30a942053292fbd779a38d96bb18a67f14f9",
         "header_end": 5136,
         "allocations": [
           "ipad.inventory-layout",

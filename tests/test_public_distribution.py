@@ -6,6 +6,9 @@ import unittest
 from tools.check_public_distribution import verify, EMPTY_INDEX
 
 
+PACKAGES = 'japanese-text', 'zh-text', 'tw-text', 'ja-r14-corrections', 'language-pictures'
+
+
 class PublicDistributionTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -16,15 +19,21 @@ class PublicDistributionTests(unittest.TestCase):
         self.index.write_text(json.dumps(EMPTY_INDEX))
         self.web = self.root / 'mhfu_patch/web'
         (self.web / 'assets').mkdir(parents=True)
-        (self.root / 'patches/japanese.json').write_text(json.dumps({'text_sha256': hashlib.sha256(b'text').hexdigest()}))
-        (self.root / 'patches/japanese-text.zip').write_bytes(b'text')
-        self.text = self.web / 'assets/japanese-text-test.zip'
-        self.text.write_bytes(b'text')
-        (self.web / 'assets/index-test.js').write_text('"./japanese-text-test.zip"')
+        digest = {name: hashlib.sha256(name.encode()).hexdigest() for name in PACKAGES}
+        for name, value in {
+                'japanese': {'text_sha256': digest['japanese-text']},
+                'chinese-resources': {'catalogs': {'zh': {'text_sha256': digest['zh-text']}, 'tw': {'text_sha256': digest['tw-text']}}},
+                'chinese-programs': {'ja_corrections': {'sha256': digest['ja-r14-corrections']}, 'pictures': {'sha256': digest['language-pictures']}}}.items():
+            (self.root / f'patches/{name}.json').write_text(json.dumps(value))
+        for name in PACKAGES:
+            (self.root / f'patches/{name}.zip').write_bytes(name.encode())
+            (self.web / f'assets/{name}-test.zip').write_bytes(name.encode())
+        self.code = ' '.join(f'"./{name}-test.zip"' for name in PACKAGES)
+        (self.web / 'assets/index-test.js').write_text(self.code)
         (self.web / 'index.html').write_text('<script src="./assets/index-test.js"></script>')
 
     def test_empty_package_and_resolved_distribution(self):
-        self.assertEqual(verify(self.root)['resolved_assets'], 1)
+        self.assertEqual(verify(self.root), {'package_index': 'empty', 'runtime_files': 0, 'resolved_assets': 1, 'language_packages': 5})
 
     def test_nonempty_index_rejected(self):
         self.index.write_text(json.dumps({**EMPTY_INDEX, 'package_sha256': '0' * 64}))
@@ -38,17 +47,36 @@ class PublicDistributionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'package directory'):
             verify(self.root)
 
-    def test_other_japanese_text_rejected(self):
-        self.text.write_bytes(b'other')
-        with self.assertRaisesRegex(ValueError, 'Japanese text'):
-            verify(self.root)
-        self.text.unlink()
-        with self.assertRaisesRegex(ValueError, 'Japanese text'):
-            verify(self.root)
+    def test_other_language_package_rejected(self):
+        """In the build and in the sources: changed, missing or twice."""
+        for name in PACKAGES:
+            for path in (self.web / f'assets/{name}-test.zip', self.root / f'patches/{name}.zip'):
+                usual = path.read_bytes()
+                path.write_bytes(b'other')
+                with self.assertRaisesRegex(ValueError, 'language package: ' + name):
+                    verify(self.root)
+                path.write_bytes(usual)
+            path = self.web / f'assets/{name}-test.zip'
+            path.unlink()
+            with self.assertRaisesRegex(ValueError, 'language package: ' + name):
+                verify(self.root)
+            path.write_bytes(usual)
+            second = self.web / f'assets/{name}-older.zip'
+            second.write_bytes(usual)
+            with self.assertRaisesRegex(ValueError, 'language package: ' + name):
+                verify(self.root)
+            second.unlink()
+        self.assertEqual(verify(self.root)['language_packages'], 5)
 
-    def test_unreferenced_japanese_text_rejected(self):
-        (self.web / 'assets/index-test.js').write_text('console.log("ordinary")')
-        with self.assertRaisesRegex(ValueError, 'not referenced'):
+    def test_unreferenced_language_package_rejected(self):
+        for name in PACKAGES:
+            (self.web / 'assets/index-test.js').write_text(self.code.replace(f'{name}-test', 'none'))
+            with self.assertRaisesRegex(ValueError, 'not referenced: ' + name):
+                verify(self.root)
+
+    def test_unknown_package_rejected(self):
+        (self.web / 'assets/ko-text-test.zip').write_bytes(b'test-only')
+        with self.assertRaisesRegex(ValueError, 'unapproved'):
             verify(self.root)
 
     def test_emitted_binary_rejected(self):

@@ -23,7 +23,8 @@ const PHASES: Record<string, string> = {
 const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
 
 import { MHNET_PROFILES, prepareMhnet } from "@/lib/mhnet";
-import { JAPANESE_PROFILES, prepareJapanese } from "@/lib/japanese";
+import { JAPANESE_PROFILES } from "@/lib/japanese";
+import { LANGUAGES, prepareLanguages, type Language } from "@/lib/languages";
 
 const PROFILES = MANIFEST.profiles ?? [];
 const DEFAULT_PROFILE =
@@ -32,7 +33,7 @@ const DEFAULT_PROFILE =
 function App() {
   const [file, setFile] = useState<File | null>(null);
   const [enableMhnet, setEnableMhnet] = useState(false);
-  const [enableJapanese, setEnableJapanese] = useState(false);
+  const [languages, setLanguages] = useState<Language[]>([]);
   const [profileId, setProfileId] = useState(DEFAULT_PROFILE?.id ?? "");
   const [outProfile, setOutProfile] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
@@ -85,9 +86,9 @@ function App() {
       const parts: BlobPart[] = [];
       const integration = enableMhnet
         ? await prepareMhnet(profileId)
-        : enableJapanese
-          ? await prepareJapanese(source, profileId, (done, total) =>
-              setDetail(`Preparing Japanese · ${done}/${total} files`))
+        : languages.length
+          ? await prepareLanguages(source, profileId, languages, (done, total) =>
+              setDetail(`Preparing languages · ${done}/${total} files`))
           : null;
       const manifest = integration?.manifest ?? MANIFEST;
       const additions = integration?.additions ?? ADDITIONS;
@@ -121,7 +122,7 @@ function App() {
       setError(e instanceof Error ? e.message : String(e));
       setPhase("error");
     }
-  }, [file, phase, clearUrl, profileId, enableMhnet, enableJapanese]);
+  }, [file, phase, clearUrl, profileId, enableMhnet, languages]);
 
   const busy = phase === "patching";
 
@@ -228,7 +229,7 @@ function App() {
                           onClick={() => {
                             setProfileId(profile.id);
                             if (!MHNET_PROFILES.includes(profile.id)) setEnableMhnet(false);
-                            if (!JAPANESE_PROFILES.includes(profile.id)) setEnableJapanese(false);
+                            if (!JAPANESE_PROFILES.includes(profile.id)) setLanguages([]);
                             setError("");
                           }}
                         >
@@ -242,14 +243,35 @@ function App() {
               )}
 
               {MHNET_PROFILES.includes(profileId) && <label className="guild-checkbox">
-                <input type="checkbox" checked={enableMhnet} disabled={busy || enableJapanese} onChange={e => setEnableMhnet(e.target.checked)} />
+                <input type="checkbox" checked={enableMhnet} disabled={busy || languages.length > 0} onChange={e => setEnableMhnet(e.target.checked)} />
                 Enable MHnet (local binary package)
               </label>}
 
-              {JAPANESE_PROFILES.includes(profileId) && <label className="guild-checkbox">
-                <input type="checkbox" data-testid="japanese-option" checked={enableJapanese} disabled={busy || enableMhnet} onChange={e => setEnableJapanese(e.target.checked)} />
-                Add Japanese (日本語)
-              </label>}
+              {JAPANESE_PROFILES.includes(profileId) && (
+                <section className="guild-section" aria-labelledby="languages-label">
+                  <h2 id="languages-label">Additional languages</h2>
+                  <p className="guild-muted">
+                    Optional. English, French, German, Spanish and Italian are always included.
+                  </p>
+                  <div>
+                    {LANGUAGES.map(({ id, label }) => (
+                      <label className="guild-checkbox" key={id}>
+                        <input
+                          type="checkbox"
+                          data-testid={`language-${id}`}
+                          checked={languages.includes(id)}
+                          disabled={busy || enableMhnet}
+                          onChange={(e) => {
+                            const on = e.target.checked;
+                            setLanguages((old) => on ? [...old, id] : old.filter((l) => l !== id));
+                          }}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               <Button
                 data-testid="patch-button"

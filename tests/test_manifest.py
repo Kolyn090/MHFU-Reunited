@@ -4,8 +4,8 @@ from tests.common import RESULT_SHA as LEGACY_RESULT_SHA
 import hashlib
 
 # Phase21 qualified default; keep historical fixtures in tests.common unchanged.
-NATIVE_RESULT_SHA = "35889672ad22f980d39db24f956cbac237f194ffae60fc90d35b5965230efe7d"
-RESULT_SHA = "23570e8723a4ec6152a72f3653c0c73413d229b8da80b65d04e1968dfd400e3a"
+NATIVE_RESULT_SHA = "57b35131e02e5b4e36d24e5a3a619ba9342000134dfde1142f59d9a20a6841bb"
+RESULT_SHA = "6f5f3b998f2052bd2bd5138a702c815b7641b286bf7ebc155a39078e7bb44798"
 from mhfu_patch import manifest
 from copy import deepcopy
 
@@ -20,8 +20,8 @@ class ManifestTest(unittest.TestCase):
 
     def test_step_count_and_bytes(self):
         steps = self.m['binary_steps']
-        self.assertEqual(len(steps), 42)
-        self.assertEqual(sum(len(s['replace']) // 2 for s in steps), 1560)
+        self.assertEqual(len(steps), 47)
+        self.assertEqual(sum(len(s['replace']) // 2 for s in steps), 1632)
 
     def test_phase21_delta_and_historical_ipad_upgrade_inputs(self):
         engine = [s for s in self.m['binary_steps']
@@ -31,7 +31,10 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(sum(len(bytes.fromhex(s['replace'])) for s in engine), 544)
         colons = [s for s in self.m['binary_steps'] if s['feature'] == 'status-resistance-colons']
         self.assertEqual([(s['vaddr'], len(s['replace']) // 2) for s in colons], [('0x1003ACB2C', 8)])
-        legacy = [s for s in self.m['binary_steps'] if s not in engine + colons]
+        gallery = [s for s in self.m['binary_steps'] if s['feature'] == 'gallery']
+        self.assertEqual([(s['vaddr'], len(s['replace']) // 2) for s in gallery],
+                         [('0x1003EE820', 24), ('0x1003EE910', 24), ('0x100397F84', 4), ('0x100397F94', 4), ('0x100397FD8', 16)])
+        legacy = [s for s in self.m['binary_steps'] if s not in engine + colons + gallery]
         self.assertEqual(len(legacy), 36)
         self.assertEqual(sum(len(bytes.fromhex(s['replace'])) for s in legacy), 1008)
         helper = engine[0]
@@ -96,11 +99,11 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(manifest.profile_result_sha(self.m), RESULT_SHA)
         self.assertEqual(
             manifest.profile_result_sha(self.m, 'iphone11-xr'),
-            'de0b24a9564926c0e9b21dcdf9e54ccd80fe002e92247a45a0efaccc414cd891')
+            '4061b97d581acabd89a94e93688865e716699f6724e04c4cd6bc58bf509d1376')
         self.assertEqual(len(manifest.profile_steps(self.m, 'iphone11-xr')),
-                         45)
+                         50)
         self.assertEqual(len(manifest.profile_steps(self.m, 'iphone12-14')),
-                         42)
+                         47)
         ipad = manifest.select_profile(self.m, 'ipad-air-m2')
 
         self.assertFalse(ipad.get('default', False))
@@ -111,20 +114,21 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(expected[0x174:0x178].hex(), '7302090b')
         expected[0x177] = 0x4b
         self.assertEqual(ipad['overrides'], [{'id': common['id'], 'replace': expected.hex()}])
-        # 15 earlier iPad steps, 12 + 7 inventory hook words and 3 right-side controller hook words.
-        self.assertEqual(sum(len(bytes.fromhex(s['replace'])) for s in ipad['steps']), 4692 + 48 + 28 + 12)
-        self.assertEqual(len(ipad['steps']), 37)
+        # 15 earlier iPad steps, 12 + 7 inventory hook words, 3 right-side controller hook words, 2 Guild Card words.
+        self.assertEqual(sum(len(bytes.fromhex(s['replace'])) for s in ipad['steps']), 4692 + 48 + 28 + 12 + 8)
+        self.assertEqual(len(ipad['steps']), 39)
         self.assertEqual({s['feature'] for s in ipad['steps'][15:34]}, {'ipad-inventory'})
-        self.assertEqual({s['feature'] for s in ipad['steps'][34:]}, {'ipad-right-controller'})
+        self.assertEqual({s['feature'] for s in ipad['steps'][34:37]}, {'ipad-right-controller'})
+        self.assertEqual({s['feature'] for s in ipad['steps'][37:]}, {'ipad-guild-card'})
 
         self.assertEqual(
             ipad['result_sha256'],
-            'e2974bef01d23e76f8161fd0c679cdf121aa2299f577ea92823a032509d57d4d'
+            '898775c9a3394505205ea4f6f0ee30a942053292fbd779a38d96bb18a67f14f9'
         )
 
         self.assertEqual(
             len(manifest.profile_steps(self.m, 'ipad-air-m2')),
-            79
+            86
         )
 
         self.assertEqual(
@@ -138,7 +142,7 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(
             manifest.find_profile_for_sha(
                 self.m,
-                'de0b24a9564926c0e9b21dcdf9e54ccd80fe002e92247a45a0efaccc414cd891'
+                '4061b97d581acabd89a94e93688865e716699f6724e04c4cd6bc58bf509d1376'
             )['id'],
             'iphone11-xr')
 

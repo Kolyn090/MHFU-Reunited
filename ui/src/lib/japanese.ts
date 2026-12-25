@@ -51,16 +51,17 @@ function writeTexts(blocks: Uint8Array[][], start: number) {
   return { bytes: join(parts), dispatch }
 }
 
-export function buildQuestList(base: Uint8Array, donor: Uint8Array): Uint8Array {
+export function buildQuestList(base: Uint8Array, donor: Uint8Array, localized?: Uint8Array[][]): Uint8Array {
   const count = u32(base, 0) / 4 - 1
   requireValue(Number.isInteger(count) && count > 0 && count < 100 && u32(donor, 0) === u32(base, 0), 'unexpected quest list')
+  requireValue(!localized || localized.length === count, 'unexpected localized quest count')
   const parts: Uint8Array[] = [], starts: number[] = []
   let at = 4 * (count + 1)
   for (let i = 0; i < count; i++) {
     const start = u32(base, 4 * i), end = u32(base, 4 * i + 4) || base.length
     const texts = readTexts(base, start), japanese = readTexts(donor, u32(donor, 4 * i))
     const header = base.slice(start, start + HEADER), tail = base.subarray(texts.end, end)
-    const { bytes, dispatch } = writeTexts([japanese.blocks[0], ...texts.blocks.slice(1)], at + HEADER)
+    const { bytes, dispatch } = writeTexts([localized ? localized[i] : japanese.blocks[0], ...texts.blocks.slice(1)], at + HEADER)
     starts.push(at)
     set32(header, 0x14, dispatch)
     set32(header, 0x30, tail.length ? dispatch + 28 : 0)
@@ -84,11 +85,11 @@ function cipher(raw: Uint8Array): Uint8Array {
   return out
 }
 
-export async function buildMission(base: Uint8Array, donor: Uint8Array): Promise<Uint8Array> {
+export async function buildMission(base: Uint8Array, donor: Uint8Array, localized?: Uint8Array[]): Promise<Uint8Array> {
   const plain = cipher(base), a = plain.subarray(32), b = cipher(donor).subarray(32)
   requireValue(u32(plain, 8) === a.length && u32(a, 0) === RECORD && u32(b, 0) === RECORD, 'unexpected mission file')
   const texts = readTexts(a, RECORD), japanese = readTexts(b, RECORD)
-  const { bytes, dispatch } = writeTexts([japanese.blocks[0], ...texts.blocks.slice(1)], RECORD + HEADER)
+  const { bytes, dispatch } = writeTexts([localized ?? japanese.blocks[0], ...texts.blocks.slice(1)], RECORD + HEADER)
   const head = a.slice(0, RECORD + HEADER), game = a.slice(texts.end), other = b.subarray(japanese.end)
   const shift = head.length + bytes.length - texts.end, apart = texts.end - japanese.end
   requireValue(game.length === other.length && apart !== 0, 'mission versions do not match')

@@ -10,6 +10,15 @@ from urllib.parse import urlsplit
 EMPTY_INDEX = {'schema': 1, 'package_sha256': None, 'profiles': [], 'version': None}
 
 
+def language_packages(root):
+    """Name and reviewed SHA-256 of each language package. There is no other package."""
+    read = lambda name: json.loads((root / 'patches' / name).read_text())
+    programs, catalogs = read('chinese-programs.json'), read('chinese-resources.json')['catalogs']
+    return {'japanese-text': read('japanese.json')['text_sha256'], 'zh-text': catalogs['zh']['text_sha256'],
+            'tw-text': catalogs['tw']['text_sha256'], 'ja-r14-corrections': programs['ja_corrections']['sha256'],
+            'language-pictures': programs['pictures']['sha256']}
+
+
 def verify(root):
     root = Path(root).resolve()
     index = json.loads((root / 'patches/mhnet-package-index.json').read_text())
@@ -20,20 +29,22 @@ def verify(root):
         raise ValueError('runtime package directory must be absent or empty')
     web = root / 'mhfu_patch/web'
     paths = [path for path in web.rglob('*') if path.is_file() or path.is_symlink()]
-    digest = json.loads((root / 'patches/japanese.json').read_text())['text_sha256']
-    texts = [path for path in paths if re.fullmatch(r'assets/japanese-text-[A-Za-z0-9_-]+\.zip', path.relative_to(web).as_posix())]
-    if len(texts) != 1 or any(path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != digest
-                              for path in (*texts, root / 'patches/japanese-text.zip')):
-        raise ValueError('expected exactly the reviewed Japanese text package')
-    paths.remove(texts[0])
-    used = False
+    packages = []
+    for name, digest in language_packages(root).items():
+        found = [path for path in paths if re.fullmatch('assets/' + name + r'-[A-Za-z0-9_-]{4,}\.zip', path.relative_to(web).as_posix())]
+        if len(found) != 1 or any(path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != digest
+                                  for path in (*found, root / 'patches' / (name + '.zip'))):
+            raise ValueError('expected exactly the reviewed language package: ' + name)
+        packages.append(found[0])
+        paths.remove(found[0])
+    code = ''
     for path in paths:
         relative = path.relative_to(web).as_posix()
         if path.is_symlink() or not (relative == 'index.html' or
                 re.fullmatch(r'assets/index-[A-Za-z0-9_-]+\.(?:js|css)', relative)):
             raise ValueError('unapproved generated distribution path: ' + relative)
         text = path.read_text()
-        used = used or texts[0].name in text
+        code += text
         if re.search(r'package-[A-Za-z0-9_-]+\.zip', text):
             raise ValueError('generated asset references a runtime package')
     html = (web / 'index.html').read_text()
@@ -50,9 +61,10 @@ def verify(root):
         targets.add(target)
     if targets != {path.resolve() for path in paths if path != web / 'index.html'}:
         raise ValueError('unreferenced or missing generated assets')
-    if not used:
-        raise ValueError('Japanese text package is not referenced')
-    return {'package_index': 'empty', 'runtime_files': 0, 'resolved_assets': len(targets)}
+    for package in packages:
+        if package.name not in code:
+            raise ValueError('language package is not referenced: ' + package.name)
+    return {'package_index': 'empty', 'runtime_files': 0, 'resolved_assets': len(targets), 'language_packages': len(packages)}
 
 
 def main():
