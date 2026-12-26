@@ -1,12 +1,27 @@
 import hashlib
+import io
 import json
 from pathlib import Path
+import struct
 import tempfile
 import unittest
-from tools.check_public_distribution import verify, EMPTY_INDEX
+import zipfile
+from tools.check_public_distribution import SOURCES, verify, EMPTY_INDEX
 
 
 PACKAGES = 'japanese-text', 'zh-text', 'tw-text', 'ja-r14-corrections', 'language-pictures'
+
+OWN, SYSTEM = '@rpath/libmhfu_cheats.dylib', '/usr/lib/libSystem.B.dylib'
+
+
+def library(own=OWN, linked=SYSTEM, more=b''):
+    """A minimal iOS library with its own name and one linked library."""
+    commands = b''
+    for kind, name in (0xD, own), (0xC, linked):
+        text = name.encode() + b'\0'
+        text += bytes(-len(text) % 8)
+        commands += struct.pack('<6I', kind, 24 + len(text), 24, 0, 0, 0) + text
+    return struct.pack('<8I', 0xFEEDFACF, 0x100000C, 0, 6, 2, len(commands), 0, 0) + commands + b'\0' + more + b'\0'
 
 
 class PublicDistributionTests(unittest.TestCase):
@@ -28,12 +43,85 @@ class PublicDistributionTests(unittest.TestCase):
         for name in PACKAGES:
             (self.root / f'patches/{name}.zip').write_bytes(name.encode())
             (self.web / f'assets/{name}-test.zip').write_bytes(name.encode())
-        self.code = ' '.join(f'"./{name}-test.zip"' for name in PACKAGES)
+        for name in SOURCES:
+            path = self.root / 'ui/src/cheat-territory' / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('ordinary')
+        self.add_library(library())
+        for name in 'SaveEditor', 'cheats':
+            (self.web / f'assets/{name}-test.js').write_text('ordinary')
+        self.code = '"./SaveEditor-test.js" "./cheats-test.js" "./cheat-library-test.zip" ' + ' '.join(f'"./{name}-test.zip"' for name in PACKAGES)
         (self.web / 'assets/index-test.js').write_text(self.code)
         (self.web / 'index.html').write_text('<script src="./assets/index-test.js"></script>')
 
+    def add_library(self, data, **more):
+        memory = io.BytesIO()
+        with zipfile.ZipFile(memory, 'w') as package:
+            for name, value in {'libmhfu_cheats.dylib': data, **more}.items():
+                package.writestr(name, value)
+        sha = lambda b: hashlib.sha256(b).hexdigest()
+        (self.root / 'patches/cheats.json').write_text(json.dumps({'library': {
+            'name': 'libmhfu_cheats.dylib', 'size': len(data), 'sha256': sha(data), 'package_sha256': sha(memory.getvalue())}}))
+        for path in self.root / 'patches/cheat-library.zip', self.web / 'assets/cheat-library-test.zip':
+            path.write_bytes(memory.getvalue())
+
+    def refused(self, message):
+        with self.assertRaisesRegex(ValueError, message):
+            verify(self.root)
+
+    def test_other_cheat_library_rejected(self):
+        for path in self.root / 'patches/cheat-library.zip', self.web / 'assets/cheat-library-test.zip':
+            usual = path.read_bytes()
+            path.write_bytes(usual + b'other')
+            self.refused('reviewed')
+            path.write_bytes(usual)
+        self.add_library(library(), notes='more')
+        self.refused('something else')
+        self.add_library(library(linked='@rpath/libmhnet.dylib'))
+        self.refused('private content')
+        self.add_library(library(linked='@rpath/libother.dylib'))
+        self.refused('links something else')
+        self.add_library(b'\0' * 64)
+        self.refused('not an iOS library')
+        for name in b'_socket', b'_connect', b'_getaddrinfo', b'_nw_connection_create', b'_OBJC_CLASS_$_NSURLSession':
+            self.add_library(library(more=name))
+            self.refused('uses the network')
+        self.add_library(library(more=b'_reconnected'))
+        verify(self.root)
+
+    def test_private_content_rejected(self):
+        for text in b'MHnet', b'hall chat', b'PPSSPP', b'/Users/someone', b'packet', b'multiplayer/local':
+            self.add_library(library(more=text))
+            self.refused('private content')
+        self.add_library(library())
+        for path in self.web / 'assets/SaveEditor-test.js', self.web / 'assets/cheats-test.js', self.root / 'ui/src/cheat-territory/save/fieldMap.ts':
+            for text in ('nameRules',) if path.name == 'cheats-test.js' else ('nameRules', '// 0x1003EAF00'):
+                path.write_text(text)
+                self.refused('private content')
+                path.write_text('ordinary')
+        verify(self.root)
+
+    def test_unapproved_source_rejected(self):
+        for name in 'patches/libmhfu_cheats.dylib', 'patches/notes.json', 'ui/src/cheat-territory/start.mm', 'ui/src/cheat-territory/save/rename.ts':
+            (self.root / name).write_text('ordinary')
+            self.refused('unapproved')
+            (self.root / name).unlink()
+        verify(self.root)
+
+    def test_later_parts(self):
+        path = self.web / 'assets/cheats-test.js'
+        (self.web / 'assets/cheats-old.js').write_text('ordinary')
+        self.refused('exactly the parts')
+        (self.web / 'assets/cheats-old.js').unlink()
+        path.unlink()
+        self.refused('exactly the parts')
+        path.write_text('ordinary')
+        (self.web / 'index.html').write_text('<script src="./assets/index-test.js"></script><link href="./assets/cheats-test.js">')
+        self.refused('on demand')
+
     def test_empty_package_and_resolved_distribution(self):
-        self.assertEqual(verify(self.root), {'package_index': 'empty', 'runtime_files': 0, 'resolved_assets': 1, 'language_packages': 5})
+        self.assertEqual(verify(self.root), {'package_index': 'empty', 'runtime_files': 0, 'resolved_assets': 1, 'language_packages': 5,
+                                             'cheat_library': 'reviewed', 'later_parts': 2})
 
     def test_nonempty_index_rejected(self):
         self.index.write_text(json.dumps({**EMPTY_INDEX, 'package_sha256': '0' * 64}))
@@ -53,17 +141,17 @@ class PublicDistributionTests(unittest.TestCase):
             for path in (self.web / f'assets/{name}-test.zip', self.root / f'patches/{name}.zip'):
                 usual = path.read_bytes()
                 path.write_bytes(b'other')
-                with self.assertRaisesRegex(ValueError, 'language package: ' + name):
+                with self.assertRaisesRegex(ValueError, 'reviewed package: ' + name):
                     verify(self.root)
                 path.write_bytes(usual)
             path = self.web / f'assets/{name}-test.zip'
             path.unlink()
-            with self.assertRaisesRegex(ValueError, 'language package: ' + name):
+            with self.assertRaisesRegex(ValueError, 'reviewed package: ' + name):
                 verify(self.root)
             path.write_bytes(usual)
             second = self.web / f'assets/{name}-older.zip'
             second.write_bytes(usual)
-            with self.assertRaisesRegex(ValueError, 'language package: ' + name):
+            with self.assertRaisesRegex(ValueError, 'reviewed package: ' + name):
                 verify(self.root)
             second.unlink()
         self.assertEqual(verify(self.root)['language_packages'], 5)

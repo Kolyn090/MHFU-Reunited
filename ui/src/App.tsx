@@ -25,6 +25,8 @@ const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
 import { MHNET_PROFILES, prepareMhnet } from "@/lib/mhnet";
 import { JAPANESE_PROFILES } from "@/lib/japanese";
 import { LANGUAGES, prepareLanguages, type Language } from "@/lib/languages";
+import { CheatTerritory } from "@/cheat-territory/CheatTerritory";
+import { CHEATS, CHEAT_PROFILES, type Cheat } from "@/cheat-territory/options";
 
 const PROFILES = MANIFEST.profiles ?? [];
 const DEFAULT_PROFILE =
@@ -34,6 +36,10 @@ function App() {
   const [file, setFile] = useState<File | null>(null);
   const [enableMhnet, setEnableMhnet] = useState(false);
   const [languages, setLanguages] = useState<Language[]>([]);
+  const [cheats, setCheats] = useState<Cheat[]>([]);
+  const [cheatsOpened, setCheatsOpened] = useState(0);
+  const cheatsRef = useRef<HTMLHeadingElement>(null);
+  const [outCheats, setOutCheats] = useState("");
   const [profileId, setProfileId] = useState(DEFAULT_PROFILE?.id ?? "");
   const [outProfile, setOutProfile] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
@@ -69,6 +75,16 @@ function App() {
     if (inputRef.current) inputRef.current.value = "";
   }, [clearUrl]);
 
+  const cheatLabels = CHEATS.filter(({ id }) => cheats.includes(id)).map(({ label }) => label).join(", ");
+
+  // Only Cheat Territory opens this section. It stays open until the page is reloaded.
+  const openCheats = useCallback(() => setCheatsOpened((times) => times + 1), []);
+  useEffect(() => {
+    if (!cheatsOpened) return;
+    cheatsRef.current?.focus({ preventScroll: true });
+    cheatsRef.current?.scrollIntoView({ block: "center" });
+  }, [cheatsOpened]);
+
   const runPatch = useCallback(async () => {
     if (!file || phase === "patching") return;
     clearUrl();
@@ -90,8 +106,13 @@ function App() {
           ? await prepareLanguages(source, profileId, languages, (done, total) =>
               setDetail(`Preparing languages · ${done}/${total} files`))
           : null;
-      const manifest = integration?.manifest ?? MANIFEST;
-      const additions = integration?.additions ?? ADDITIONS;
+      const ordinary = {
+        manifest: integration?.manifest ?? MANIFEST,
+        additions: integration?.additions ?? ADDITIONS,
+      };
+      const { manifest, additions } = cheats.length
+        ? await (await import("@/cheat-territory/cheats")).prepareCheats(ordinary, profileId, languages, cheats)
+        : ordinary;
       const result = await patchIpa(
         source,
         (part) => {
@@ -115,6 +136,7 @@ function App() {
       setOutName(result.outName);
       setOutSize(result.size);
       setOutProfile(result.profileLabel ?? "");
+      setOutCheats(cheatLabels);
       setPct(100);
       setDetail("");
       setPhase("done");
@@ -122,7 +144,7 @@ function App() {
       setError(e instanceof Error ? e.message : String(e));
       setPhase("error");
     }
-  }, [file, phase, clearUrl, profileId, enableMhnet, languages]);
+  }, [file, phase, clearUrl, profileId, enableMhnet, languages, cheats, cheatLabels]);
 
   const busy = phase === "patching";
 
@@ -144,6 +166,7 @@ function App() {
               <h2>Patch complete</h2>
               <p className="guild-output-name">{outName} · {mb(outSize)}</p>
               {outProfile && <p className="guild-muted">{outProfile}</p>}
+              {outCheats && <p className="guild-muted">Cheats: {outCheats}</p>}
               <div className="guild-complete-actions">
                 <Button asChild className="guild-primary" data-testid="download-button">
                   <a href={downloadUrl} download={outName}>
@@ -230,6 +253,7 @@ function App() {
                             setProfileId(profile.id);
                             if (!MHNET_PROFILES.includes(profile.id)) setEnableMhnet(false);
                             if (!JAPANESE_PROFILES.includes(profile.id)) setLanguages([]);
+                            if (!CHEAT_PROFILES.includes(profile.id)) setCheats([]);
                             setError("");
                           }}
                         >
@@ -243,7 +267,7 @@ function App() {
               )}
 
               {MHNET_PROFILES.includes(profileId) && <label className="guild-checkbox">
-                <input type="checkbox" checked={enableMhnet} disabled={busy || languages.length > 0} onChange={e => setEnableMhnet(e.target.checked)} />
+                <input type="checkbox" checked={enableMhnet} disabled={busy || languages.length > 0 || cheats.length > 0} onChange={e => setEnableMhnet(e.target.checked)} />
                 Enable MHnet (local binary package)
               </label>}
 
@@ -270,6 +294,42 @@ function App() {
                       </label>
                     ))}
                   </div>
+                </section>
+              )}
+
+              {cheatsOpened > 0 && (
+                <section className="guild-section" aria-labelledby="cheats-label">
+                  <h2 id="cheats-label" ref={cheatsRef} tabIndex={-1}>Cheats</h2>
+                  {CHEAT_PROFILES.includes(profileId) ? (
+                    <>
+                      <p className="guild-muted">
+                        Experimental and optional. Damage Multiplier and Damage Display only take effect during offline
+                        gameplay. Enabling these features during online play has no effect. In the game, open Cheats in the
+                        START menu of the village or hall to turn them on.
+                      </p>
+                      <div>
+                        {CHEATS.map(({ id, label, note }) => (
+                          <label className="guild-checkbox" key={id}>
+                            <input
+                              type="checkbox"
+                              data-testid={`cheat-${id}`}
+                              checked={cheats.includes(id)}
+                              disabled={busy || enableMhnet}
+                              onChange={(e) => {
+                                const on = e.target.checked;
+                                setCheats((old) => on ? [...old, id] : old.filter((c) => c !== id));
+                              }}
+                            />
+                            <span>{label}<span className="guild-muted guild-cheat-note">{note}</span></span>
+                          </label>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <p data-testid="cheats-unavailable" className="guild-muted">
+                      Available for {PROFILES.filter(({ id }) => CHEAT_PROFILES.includes(id)).map(({ label }) => label).join(" and ")} only.
+                    </p>
+                  )}
                 </section>
               )}
 
@@ -314,6 +374,8 @@ function App() {
           </p>
         </CardContent>
       </Card>
+
+      <CheatTerritory patched={phase === "done"} onGameCheats={openCheats} />
 
       <footer className="guild-footer">
         <nav aria-label="Project links">

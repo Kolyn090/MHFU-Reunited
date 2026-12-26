@@ -286,6 +286,29 @@
 .guild-footer a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 .guild-footer a:hover { color: var(--foreground); }
 .guild-tagline { margin-top: -8px; text-align: center; font-family: Georgia, serif; font-style: italic; font-size: 14px; color: var(--primary); }
+.guild-cheat-link {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 8px;
+  cursor: pointer;
+  color: #F0806A;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guild-cheat-link:hover { color: #FFA48F; }
+.guild-cheat-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.guild-cheat-title { font-family: Georgia, "Times New Roman", serif; font-size: 21px; font-weight: 700; letter-spacing: .04em; outline: none; }
+.guild-cheat-label { font-size: 13px; font-weight: 650; letter-spacing: .035em; }
+.guild-cheat-password { display: flex; gap: 8px; }
+.guild-cheat-password [data-slot="input"] { height: 44px; font-size: 16px; }
+.guild-cheat-wrong { color: var(--destructive-foreground); font-size: 13px; line-height: 1.5; }
+.guild-cheat-note { display: block; }
+#cheats-label { outline: none; }
+.guild-section[hidden] { display: none; }
+.guild-slot[data-slot="button"] { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 52px; }
+.guild-edit[data-slot="button"] { flex: none; gap: 6px; }
 @media (max-width: 480px) {
   .guild-shell { padding: 24px 14px; justify-content: flex-start; gap: 16px; }
   .guild-content[data-slot="card-content"] { padding: 18px; gap: 18px; }
