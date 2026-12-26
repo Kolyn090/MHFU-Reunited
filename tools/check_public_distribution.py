@@ -15,12 +15,12 @@ EMPTY_INDEX = {'schema': 1, 'package_sha256': None, 'profiles': [], 'version': N
 CHUNKS = 'SaveEditor', 'cheats'
 SOURCES = {'CheatTerritory.tsx', 'cheats.ts', 'options.ts',
            *('save/' + name for name in ('SaveEditor.tsx', 'carryLimits.ts', 'codec.ts', 'constants.ts', 'edit.ts', 'fieldMap.ts', 'gameLayer.ts', 'index.ts',
-                                         'model.ts', 'names.en.json', 'names.ts', 'read.ts', 'write.ts'))}
+                                         'model.ts', 'nameFingerprints.json', 'nameRules.ts', 'names.en.json', 'names.ts', 'nameWords.json', 'read.ts', 'rename.ts', 'write.ts'))}
 PATCHES = {'cheat-library.zip', 'cheats.json', 'chinese-programs.json', 'chinese-resources.json', 'ja-r14-corrections.zip', 'japanese-text.zip', 'japanese.json',
            'language-pictures.zip', 'index.json', 'mhfu-ios.json', 'mhnet-package-index.json', 'tw-text.zip', 'zh-text.zip'}
 CHEATS = {'damage-multiplier', 'damage-display'}
 # Nothing of multiplayer, of another tool or of a private folder may be in Cheat Territory.
-PRIVATE = re.compile(rb'mhnet|hall.?chat|lobi|ppsspp|aemu|ad.?hoc|packet|(?<!ob)server|(?<!un)relay|probe|multiplayer/|/Users/|/private/|\.\./\.\./\.\./\.\./|name.?words|nameRules', re.I)
+PRIVATE = re.compile(rb'mhnet|hall.?chat|lobi|ppsspp|aemu|ad.?hoc|packet|(?<!ob)server|(?<!un)relay|probe|multiplayer/|/Users/|/private/|\.\./\.\./\.\./\.\./|game_words|name_words|build_moderation|hunter_name|virtual:', re.I)
 # Research notes name places of the game program. The reviewed list of changes in cheats.json has to.
 ADDRESS = re.compile(rb'0x100[0-9a-f]{6}\b', re.I)
 NETWORK = re.compile(rb'\0_(?:socket|connect|bind|listen|accept|send(?:to|msg)?|recv(?:from|msg)?|getaddrinfo|gethostby\w+|nw_\w+|CFSocket\w*|CFStream\w*|CFHTTP\w*|CFURL\w*|'
@@ -41,6 +41,17 @@ def without_private_content(name, data):
     found = PRIVATE.search(data) or 'cheats' not in name and ADDRESS.search(data)
     if found:
         raise ValueError('private content in %s: %s' % (name, found.group().decode('ascii', 'replace')))
+
+
+def name_rules(folder):
+    """The words for hunter names belong to this repository alone: plain text and numbers in the two files, no import from anywhere else."""
+    words, prints = (json.loads((folder / 'save' / name).read_text()) for name in ('nameWords.json', 'nameFingerprints.json'))
+    if set(words) != {'always', 'words', 'exceptions'} or set(prints) != {'always', 'words'} or not words['always'] or not words['words'] or \
+            any(type(w) is not str or not 0 < len(w) <= 8 for part in words.values() for w in part) or \
+            any(type(n) is not int or not 0 <= n < 1 << 53 for part in prints.values() for n in part):
+        raise ValueError('the words for hunter names are incomplete')
+    if re.search(r'\bimport\b|\bfetch\b|https?:', (folder / 'save/nameRules.ts').read_text()):
+        raise ValueError('the rules for hunter names depend on something else')
 
 
 def linked_libraries(data):
@@ -68,6 +79,7 @@ def cheat_package(root):
         raise ValueError('unapproved or missing Cheat Territory source')
     for name in SOURCES:
         without_private_content(name, (folder / name).read_bytes())
+    name_rules(folder)
     raw = (root / 'patches/cheats.json').read_bytes()
     without_private_content('cheats.json', raw)
     overlay = json.loads(raw)

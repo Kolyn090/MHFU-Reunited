@@ -428,3 +428,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Words for hunter names in the Save Editor
+
+`ui/src/cheat-territory/save/nameWords.json` contains a selection of entries from the lists below, in a simplified spelling and together with my own entries. Many entries were removed, changed or left out.
+
+- [List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words_V2](https://github.com/LDNOOBWV2/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words_V2), version `e2f7430`. License: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- That project extends the [List of Dirty, Naughty, Obscene, and Otherwise Bad Words](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words), © 2012–2020 Shutterstock, Inc. License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed as described above.
+
+The first project names many other lists as its sources. I have not checked the license of each of them.
+
+`ui/src/cheat-territory/save/nameFingerprints.json` contains 232 hashes. They were made from entries of the word lists in the iOS and PSP versions of the game, which belong to Capcom. No permission has been obtained, and whether these hashes may be redistributed is not settled. The words are not included as text, but the hashes are not cryptographic and have no salt. Many of the words are short, so they can be found by trying words. The hashing is not meant as protection against that.

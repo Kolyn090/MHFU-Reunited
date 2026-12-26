@@ -47,6 +47,9 @@ class PublicDistributionTests(unittest.TestCase):
             path = self.root / 'ui/src/cheat-territory' / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text('ordinary')
+        self.words = self.root / 'ui/src/cheat-territory/save/nameWords.json'
+        self.words.write_text(json.dumps({'always': ['one'], 'words': ['two'], 'exceptions': ['twofold']}))
+        (self.words.parent / 'nameFingerprints.json').write_text(json.dumps({'always': [1], 'words': []}))
         self.add_library(library())
         for name in 'SaveEditor', 'cheats':
             (self.web / f'assets/{name}-test.js').write_text('ordinary')
@@ -95,18 +98,28 @@ class PublicDistributionTests(unittest.TestCase):
             self.refused('private content')
         self.add_library(library())
         for path in self.web / 'assets/SaveEditor-test.js', self.web / 'assets/cheats-test.js', self.root / 'ui/src/cheat-territory/save/fieldMap.ts':
-            for text in ('nameRules',) if path.name == 'cheats-test.js' else ('nameRules', '// 0x1003EAF00'):
+            for text in ('virtual:name-words',) if path.name == 'cheats-test.js' else ('virtual:name-words', 'game_words.tsv', '// 0x1003EAF00'):
                 path.write_text(text)
                 self.refused('private content')
                 path.write_text('ordinary')
         verify(self.root)
 
     def test_unapproved_source_rejected(self):
-        for name in 'patches/libmhfu_cheats.dylib', 'patches/notes.json', 'ui/src/cheat-territory/start.mm', 'ui/src/cheat-territory/save/rename.ts':
+        for name in 'patches/libmhfu_cheats.dylib', 'patches/notes.json', 'ui/src/cheat-territory/start.mm', 'ui/src/cheat-territory/save/nameWords.ts':
             (self.root / name).write_text('ordinary')
             self.refused('unapproved')
             (self.root / name).unlink()
         verify(self.root)
+
+    def test_name_rules(self):
+        rules = self.words.parent / 'nameRules.ts'
+        for text in "import words from '../other'", "await fetch('words')", '// http://example.invalid':
+            rules.write_text(text)
+            self.refused('depend on something else')
+        rules.write_text('ordinary')
+        for value in {}, {'always': [], 'words': ['two'], 'exceptions': []}, {'always': ['one'], 'words': ['much too long'], 'exceptions': []}:
+            self.words.write_text(json.dumps(value))
+            self.refused('incomplete')
 
     def test_later_parts(self):
         path = self.web / 'assets/cheats-test.js'

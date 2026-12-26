@@ -4,17 +4,21 @@ import { AlertCircle, Check, Download, FolderOpen, Loader2, Pencil, Undo2, X } f
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import english from './names.en.json'
+import fingerprints from './nameFingerprints.json'
+import words from './nameWords.json'
 import {
   EQUIPMENT_TYPES, PARTS, errorMessage, loadSave, readHunters,
   type EquipmentEntry, type GuildCard, type Hunter, type ItemEntry, type ReceivedCard,
 } from './model.ts'
 import {
-  VALUE_LIMITS, applyDrafts, draftText, exportSave, formatValue, itemKey, listChanges, quantityLimit, removeDraft, setDraft, valueKey,
+  VALUE_LIMITS, applyDrafts, draftText, exportSave, formatValue, itemKey, listChanges, nameKey, quantityLimit, removeDraft, setDraft, valueKey,
   type Change, type Drafts, type EditId, type EditKey, type ItemArea, type ValueId,
 } from './edit.ts'
+import { nameWords } from './nameRules.ts'
 import { Names, type Name } from './names.ts'
 
 const NAMES = new Names(english)
+const HUNTER_WORDS = nameWords(words, fingerprints)
 
 const TABS = ['Profile', 'Items', 'Equipment', 'Guild Card', 'Statistics'] as const
 type Tab = (typeof TABS)[number]
@@ -39,7 +43,7 @@ function useEditor(): Editor {
 }
 
 /** A value of the save. It shows the original if it was changed, and an entry field while editing. */
-function Editable({ editKey, id, value, label, max = 0 }: { editKey: EditKey; id: EditId; value: number; label: string; max?: number | null }) {
+function Editable({ editKey, id, value, label, max = 0 }: { editKey: EditKey; id: EditId; value: number | string; label: string; max?: number | null }) {
   const { editing, changes, drafts, set, revert } = useEditor()
   const change = changes.get(editKey)
   const note = change && (
@@ -57,10 +61,10 @@ function Editable({ editKey, id, value, label, max = 0 }: { editKey: EditKey; id
         <Input
           aria-label={label}
           aria-invalid={Boolean(change?.error)}
-          inputMode={id === 'playtime' ? 'text' : 'numeric'}
+          inputMode={id === 'playtime' || id === 'name' ? 'text' : 'numeric'}
           spellCheck={false}
           autoComplete="off"
-          className={`h-8 text-right tabular-nums ${id === 'itemBox' || id === 'itemPouch' ? 'w-16' : 'w-32'} ${change ? 'border-primary' : ''}`}
+          className={`h-8 text-right tabular-nums ${id === 'itemBox' || id === 'itemPouch' ? 'w-16' : id === 'name' ? 'w-44' : 'w-32'} ${change ? 'border-primary' : ''}`}
           value={drafts.get(editKey) ?? draftText(id, value)}
           onChange={(event) => set(editKey, event.target.value)}
         />
@@ -256,16 +260,22 @@ function Details({ hunter, tab, names }: { hunter: Hunter; tab: Tab; names: Name
 }
 
 function Profile({ hunter }: { hunter: Hunter }) {
-  const { slot } = useEditor()
+  const { slot, editing, changes } = useEditor()
   const value = (id: ValueId): [string, ReactNode] => [VALUE_LABELS[id], (
     <Editable editKey={valueKey(slot, id)} id={id} value={hunter[id]} label={VALUE_LABELS[id]} max={VALUE_LIMITS[id]} />
   )]
   return (
     <Section title="Profile">
       <Values rows={[
-        ['Name', hunter.name],
+        ['Name', <Editable editKey={nameKey(slot)} id="name" value={hunter.name} label="Name" />],
         value('playtime'), value('zenny'), value('pokkePoints'), ['Guild Points', number.format(hunter.guildPoints)],
       ]} />
+      {(editing || changes.has(nameKey(slot))) && (
+        <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">
+          A new name also goes on the own Guild Card and on the hunter's own Felynes. Records of the past and other hunters' cards keep the old name.
+          Other players may need to exchange Guild Cards with this hunter again.
+        </p>
+      )}
     </Section>
   )
 }
@@ -274,7 +284,7 @@ function Summary({ changes, hunters, names, onRevert, onDiscard, onExport, busy 
   changes: Change[]; hunters: (Hunter | null)[]; names: Names; onRevert: (key: EditKey) => void; onDiscard: () => void; onExport: () => void; busy: boolean
 }) {
   const label = ({ id, itemId, position }: Change) =>
-    id === 'itemPouch' || id === 'itemBox' ? `${names.item(itemId ?? 0).text} (${AREA_LABELS[id]} ${position})` : VALUE_LABELS[id]
+    id === 'itemPouch' || id === 'itemBox' ? `${names.item(itemId ?? 0).text} (${AREA_LABELS[id]} ${position})` : id === 'name' ? 'Name' : VALUE_LABELS[id]
   const invalid = changes.filter(({ error }) => error).length
   return (
     <section aria-label="Pending changes" className="mt-7 rounded-lg border border-input p-3">
@@ -333,9 +343,9 @@ export default function SaveEditor() {
   const inputRef = useRef<HTMLInputElement>(null)
   const request = useRef(0)
   const names = NAMES
-  const changes = useMemo(() => (body ? listChanges(body, drafts) : []), [body, drafts])
+  const changes = useMemo(() => (body ? listChanges(body, drafts, HUNTER_WORDS) : []), [body, drafts])
   // The original stays in `body`. The page shows a copy with the valid changes.
-  const hunters = useMemo(() => (body ? readHunters(applyDrafts(body, drafts)) : null), [body, drafts])
+  const hunters = useMemo(() => (body ? readHunters(applyDrafts(body, drafts, HUNTER_WORDS)) : null), [body, drafts])
   const hunter = hunters?.[selected] ?? null
   const pending = changes.length > 0
 
@@ -389,7 +399,7 @@ export default function SaveEditor() {
     setExporting(true)
     setError('')
     try {
-      const file = await exportSave(body, drafts)
+      const file = await exportSave(body, drafts, HUNTER_WORDS)
       if (own !== request.current) return
       offerDownload(file)
       setExported(`Exported with ${changes.length} ${changes.length === 1 ? 'change' : 'changes'}. Checksum valid, all other data identical to the original.`)
@@ -477,7 +487,7 @@ export default function SaveEditor() {
               </nav>
               <div className="mb-3 flex items-center justify-between gap-3">
                 <p className="text-[12px] text-muted-foreground">
-                  {editing ? 'You can change playtime, zenny, Pokke Points and item quantities.' : 'View only.'}
+                  {editing ? 'You can change the name, playtime, zenny, Pokke Points and item quantities.' : 'View only.'}
                 </p>
                 <Button variant="outline" className="guild-profile guild-edit" aria-pressed={editing} onClick={() => setEditing(!editing)}>
                   {editing ? <Check /> : <Pencil />}{editing ? 'Done' : 'Edit'}

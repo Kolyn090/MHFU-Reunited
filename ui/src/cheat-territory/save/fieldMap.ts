@@ -1,5 +1,5 @@
 /** Positions of the values in a decoded save that this page shows or changes. */
-export type Kind = 'u8' | 'u16' | 'u32' | 'utf16' | 'bits' | 'record'
+export type Kind = 'u8' | 'u16' | 'u32' | 'utf16' | 'bits' | 'bytes' | 'record'
 /** offset: inside the area or record that contains the field. size: bytes of one element. count: elements directly after each other. */
 export interface Field { readonly id: string; readonly offset: number; readonly kind: Kind; readonly size: number; readonly count: number }
 
@@ -28,9 +28,23 @@ export const GUILD_CARD_FIELDS: readonly Field[] = [
   field('unity', 0x30, 'u32', 0x4),
   field('greeting', 0x34, 'utf16', 0x62),
   field('awards', 0x144, 'bits', 0x8),
+  field('saveId', 0x244, 'bytes', 0x8),
   field('weaponUse', 0x624, 'u16', 0x2, 11),
+  field('felyneSnapshot', 0xb8c, 'record', 0x38, 13),
   field('givenCount', 0x1008, 'u16', 0x2),
   field('receivedCount', 0x100a, 'u8', 0x1),
+]
+
+export const FELYNE_FIELDS: readonly Field[] = [
+  field('state', 0x0, 'u8', 0x1),
+  field('ownerName', 0x4e, 'utf16', 0x12),
+  field('ownerSaveId', 0x60, 'bytes', 0x8),
+]
+
+export const CARD_FELYNE_FIELDS: readonly Field[] = [
+  field('state', 0x0, 'u8', 0x1),
+  field('ownerName', 0x14, 'utf16', 0x12),
+  field('ownerSaveId', 0x26, 'bytes', 0x8),
 ]
 
 export const SLOT_FIELDS: readonly Field[] = [
@@ -49,6 +63,10 @@ export const SLOT_FIELDS: readonly Field[] = [
   field('pokkePoints', 0x66958, 'u32', 0x4),
   field('guildPoints', 0x6695c, 'u32', 0x4),
   field('zenny', 0x66960, 'u32', 0x4),
+  field('kitchenFelynes', 0x6696c, 'record', 0x70, 5),
+  field('specialCandidate', 0x66bb8, 'record', 0x70),
+  field('felyneCandidates', 0x66c28, 'record', 0x70, 5),
+  field('felynes', 0x66e5c, 'record', 0x70, 13),
   field('friendship', 0x675ec, 'u32', 0x4, 96),
 ]
 export const SLOT_COUNT = 3

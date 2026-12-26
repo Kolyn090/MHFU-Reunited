@@ -11,7 +11,7 @@ I started working on this project to make the game more comfortable to play on n
 - **Interface and touch controls** that fit newer screens better, with larger and repositioned buttons on iPad. See [Interface and Controls](https://github.com/Kolyn090/MHFU-Reunited/wiki/Interface-and-Controls).
 - **Lower CPU activity** in the graphics engine, which may improve battery life. See [Performance and Battery](https://github.com/Kolyn090/MHFU-Reunited/wiki/Performance-and-Battery).
 - **Optional languages:** Japanese (日本語), Simplified Chinese (简体中文) and Traditional Chinese (繁體中文), alongside the five original languages. See [Localization](https://github.com/Kolyn090/MHFU-Reunited/wiki/Localization).
-- **Cheat Territory (experimental):** a Save Editor for the iOS version, and two optional cheats for offline quests, Damage Multiplier and Damage Display. The Wiki tells you how to get in. See [Gameplay and Cheats](https://github.com/Kolyn090/MHFU-Reunited/wiki/Gameplay-and-Cheats).
+- **Cheat Territory (experimental):** a Save Editor for the iOS version that can also change your hunter's name, and two optional cheats for offline quests, Damage Multiplier and Damage Display. The Wiki tells you how to get in. See [Gameplay and Cheats](https://github.com/Kolyn090/MHFU-Reunited/wiki/Gameplay-and-Cheats).
 - **The original FUPatch improvements,** including device-specific layouts, Files app access and controller-related support.
 
 There are seven device profiles for iPhone and iPad. Most of my own testing is on an iPad Air 11-inch (M2), so please check [Device Compatibility](https://github.com/Kolyn090/MHFU-Reunited/wiki/Device-Compatibility) before you choose one.
@@ -34,7 +34,7 @@ The optional languages and cheats are off by default. The cheats are offered for
 
 This is experimental, heavily AI-assisted software. Unexpected bugs and data loss are possible. Use it at your own risk and **always back up your saves** before installing or updating.
 
-**About Cheat Territory:** Damage Multiplier and Damage Display only take effect during offline gameplay. Enabling these features during online play has no effect. This first public version is experimental. It has passed checks on a computer, and I will continue testing it on devices after the release. The Save Editor works in your browser and does not upload your save.
+**About Cheat Territory:** Damage Multiplier and Damage Display only take effect during offline gameplay. Enabling these features during online play has no effect. This first public version is experimental. It has passed checks on a computer, and I will continue testing it on devices after the release. The Save Editor works in your browser and does not upload your save. Changing a hunter's name has not been fully checked in the game yet, and the editor has not been tested in Safari.
 
 ## Documentation
 
@@ -44,4 +44,4 @@ The [MHFU Reunited Wiki](https://github.com/Kolyn090/MHFU-Reunited/wiki) has the
 
 Thank you to **Capcom** for the original game, **[Fairuzzzzz](https://github.com/Fairuzzzzz/FUPatch)** for FUPatch, and the [many other projects and contributors](https://github.com/Kolyn090/MHFU-Reunited/wiki/Credits-and-Acknowledgements) whose work helped make this possible. The licenses of the software inside the browser patcher are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-MHFU Reunited is independent and is not affiliated with or endorsed by Capcom. The project does not distribute the original game IPA. The optional Japanese language support contains original Japanese game text by Capcom. The Chinese texts are unofficial translations of the game's text. The optional languages also use a modified language selection picture. The Save Editor contains the English names of items, equipment, monsters and awards from the game. All rights to the original game and its assets belong to their respective copyright holders. The cheats come as a compiled file whose source code is not public at the moment.
+MHFU Reunited is independent and is not affiliated with or endorsed by Capcom. The project does not distribute the original game IPA. The optional Japanese language support contains original Japanese game text by Capcom. The Chinese texts are unofficial translations of the game's text. The optional languages also use a modified language selection picture. The Save Editor contains the English names of items, equipment, monsters and awards from the game. Its name filter also uses hashes made from the game's own word lists, without permission from Capcom; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). All rights to the original game and its assets belong to their respective copyright holders. The cheats come as a compiled file whose source code is not public at the moment.

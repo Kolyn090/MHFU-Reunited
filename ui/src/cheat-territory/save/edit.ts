@@ -1,8 +1,11 @@
 import {
-  ITEM_FIELDS, SLOT_FIELDS, changedRanges, decodeSave, elementOffset, encodeSave, findField, readNumber, slotOffset, writeNumber, type Field,
+  ITEM_FIELDS, SLOT_FIELDS, changedRanges, decodeSave, elementOffset, encodeSave, findField, readBytes, readNumber, readText, slotOffset,
+  writeNumber, writeText, type Field,
 } from './index.ts'
 import { CARRY_LIMITS } from './carryLimits.ts'
 import { formatPlaytime } from './model.ts'
+import { nameError, type NameWords } from './nameRules.ts'
+import { namePlaces } from './rename.ts'
 
 /**
  * Limits of the game itself. Zenny and Pokke Points are kept from 0 to 9,999,999.
@@ -16,11 +19,12 @@ const ENDLESS = 255
 
 export type ValueId = keyof typeof VALUE_LIMITS
 export type ItemArea = 'itemPouch' | 'itemBox'
-export type EditId = ValueId | ItemArea
+export type EditId = ValueId | ItemArea | 'name'
 
-/** Names one editable value: "slot/zenny" or "slot/itemBox/position". The slot starts at 0, the position at 1. */
+/** Names one editable value: "slot/name", "slot/zenny" or "slot/itemBox/position". The slot starts at 0, the position at 1. */
 export type EditKey = string
 export const valueKey = (slot: number, id: ValueId): EditKey => `${slot}/${id}`
+export const nameKey = (slot: number): EditKey => `${slot}/name`
 export const itemKey = (slot: number, area: ItemArea, position: number): EditKey => `${slot}/${area}/${position}`
 
 /** The text that the user entered for each value. Invalid text is kept, so that it can be corrected. */
@@ -34,9 +38,9 @@ export interface Change {
   id: EditId
   position?: number
   itemId?: number
-  original: number
+  original: number | string
   /** The new value, or null if the entered text is not valid. */
-  value: number | null
+  value: number | string | null
   error: string
 }
 
@@ -53,6 +57,8 @@ function occupiedSlot(body: Uint8Array, key: EditKey): number {
   if (readNumber(body, findField(SLOT_FIELDS, 'used'), slotOffset(slot)) === 0) throw new Error(`${key}: the slot is empty`)
   return slot
 }
+
+const isName = (key: EditKey): boolean => /^\d+\/name$/.test(key)
 
 function locate(body: Uint8Array, key: EditKey): Target {
   const [, id, positionText] = key.split('/')
@@ -71,10 +77,10 @@ function locate(body: Uint8Array, key: EditKey): Target {
 }
 
 const number = new Intl.NumberFormat('en')
-export const formatValue = (id: EditId, value: number): string =>
-  id === 'playtime' ? formatPlaytime(value) : number.format(value)
+export const formatValue = (id: EditId, value: number | string): string =>
+  typeof value === 'string' ? value : id === 'playtime' ? formatPlaytime(value) : number.format(value)
 /** The text of a value in its entry field. */
-export const draftText = (id: EditId, value: number): string => (id === 'playtime' ? formatPlaytime(value) : String(value))
+export const draftText = (id: EditId, value: number | string): string => (id === 'playtime' ? formatPlaytime(Number(value)) : String(value))
 
 function parse(id: ValueId | ItemArea, text: string): number | null {
   const entered = text.trim()
@@ -83,7 +89,13 @@ function parse(id: ValueId | ItemArea, text: string): number | null {
   return parts && Number(parts[1]) * 3600 + Number(parts[2]) * 60 + Number(parts[3])
 }
 
-function readChange(body: Uint8Array, key: EditKey, text: string): Change {
+function readChange(body: Uint8Array, key: EditKey, text: string, words: NameWords | null): Change {
+  if (isName(key)) {
+    const slot = occupiedSlot(body, key)
+    const original = readText(body, findField(SLOT_FIELDS, 'name'), slotOffset(slot))
+    const error = text === original ? '' : nameError(text, words)
+    return { key, slot, id: 'name', original, value: error ? null : text, error }
+  }
   const { slot, id, field, base, position, itemId, min, max } = locate(body, key)
   const original = readNumber(body, field, base)
   const parsed = parse(id, text)
@@ -93,17 +105,17 @@ function readChange(body: Uint8Array, key: EditKey, text: string): Change {
   return { key, slot, id, position, itemId, original, value: valid ? parsed : null, error }
 }
 
-/** Lists the drafts that differ from the original save, in the order of the save. */
-export function listChanges(body: Uint8Array, drafts: Drafts): Change[] {
-  const order = ['zenny', 'pokkePoints', 'playtime', 'itemPouch', 'itemBox']
-  return [...drafts].map(([key, text]) => readChange(body, key, text))
+/** Lists the drafts that differ from the original save, in the order of the save. Without `words` no name is valid. */
+export function listChanges(body: Uint8Array, drafts: Drafts, words: NameWords | null = null): Change[] {
+  const order = ['name', 'zenny', 'pokkePoints', 'playtime', 'itemPouch', 'itemBox']
+  return [...drafts].map(([key, text]) => readChange(body, key, text, words))
     .filter((change) => change.value !== change.original)
     .sort((a, b) => a.slot - b.slot || order.indexOf(a.id) - order.indexOf(b.id) || (a.position ?? 0) - (b.position ?? 0))
 }
 
 /** Returns the drafts with one new text. The original text removes the draft. */
 export function setDraft(body: Uint8Array, drafts: Drafts, key: EditKey, text: string): Drafts {
-  const { id, original } = readChange(body, key, text)
+  const { id, original } = readChange(body, key, text, null)
   const next = new Map(drafts)
   if (text === draftText(id, original)) next.delete(key)
   else next.set(key, text)
@@ -117,25 +129,28 @@ export function removeDraft(drafts: Drafts, key: EditKey): Drafts {
 }
 
 /** Returns a changed copy of the decoded save. Drafts that are not valid are left out. The input is not changed. */
-export function applyDrafts(body: Uint8Array, drafts: Drafts): Uint8Array {
+export function applyDrafts(body: Uint8Array, drafts: Drafts, words: NameWords | null = null): Uint8Array {
   const copy = Uint8Array.from(body)
-  for (const { key, value } of listChanges(body, drafts)) {
-    if (value === null) continue
-    const { field, base } = locate(body, key)
-    writeNumber(copy, field, value, base)
+  for (const { key, slot, value } of listChanges(body, drafts, words)) {
+    if (typeof value === 'string') {
+      for (const { field, base } of namePlaces(body, slot)) writeText(copy, field, value, base)
+    } else if (value !== null) {
+      const { field, base } = locate(body, key)
+      writeNumber(copy, field, value, base)
+    }
   }
   return copy
 }
 
 /**
  * Makes a complete new savedata.dat. The finished file is decoded again and compared with the original save:
- * its checksum must be valid, each edited value must be there, and no other byte may differ.
+ * its checksum must be valid, each edited value must be there in all its places, and no other byte may differ.
  */
-export async function exportSave(body: Uint8Array, drafts: Drafts): Promise<Uint8Array> {
-  const changes = listChanges(body, drafts)
+export async function exportSave(body: Uint8Array, drafts: Drafts, words: NameWords | null = null): Promise<Uint8Array> {
+  const changes = listChanges(body, drafts, words)
   if (changes.length === 0) throw new Error('There are no changes.')
   if (changes.some(({ value }) => value === null)) throw new Error('A value is not valid.')
-  const file = await encodeSave(applyDrafts(body, drafts))
+  const file = await encodeSave(applyDrafts(body, drafts, words))
   verifyExport(body, await decodeSave(file), changes)
   return file
 }
@@ -143,11 +158,15 @@ export async function exportSave(body: Uint8Array, drafts: Drafts): Promise<Uint
 /** Throws if a decoded export differs from the original save in anything except the given changes. */
 export function verifyExport(body: Uint8Array, exported: Uint8Array, changes: readonly Change[]): void {
   const edited = new Set<number>()
-  for (const { key, value } of changes) {
-    const { field, base } = locate(body, key)
-    if (readNumber(exported, field, base) !== value) throw new Error(`${key} does not have its new value.`)
-    const at = elementOffset(field, base)
-    for (let byte = 0; byte < field.size; byte++) edited.add(at + byte)
+  for (const { key, slot, value } of changes) {
+    for (const { field, base } of typeof value === 'string' ? namePlaces(body, slot) : [locate(body, key)]) {
+      const found = typeof value === 'string' ? readText(exported, field, base) : readNumber(exported, field, base)
+      // After the end mark of a name, everything must be zero.
+      const clean = typeof value !== 'string' || readBytes(exported, field, base).slice(value.length * 2).every((byte) => byte === 0)
+      if (found !== value || !clean) throw new Error(`${key} does not have its new value.`)
+      const at = elementOffset(field, base)
+      for (let byte = 0; byte < field.size; byte++) edited.add(at + byte)
+    }
   }
   for (const { start, end } of changedRanges(body, exported)) {
     for (let at = start; at < end; at++) if (!edited.has(at)) throw new Error('Data that was not edited has changed.')
