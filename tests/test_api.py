@@ -8,7 +8,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from tests.common import ORIG_BIN, RESULT_SHA, have, make_synthetic_ipa
+from tests.common import ORIG_BIN, have, make_synthetic_ipa
 from mhfu_patch import server
 
 
@@ -135,7 +135,7 @@ class ApiTest(unittest.TestCase):
         _status, data = self.req('/api/inspect', {'ipa': self.ipa})
         info = data['info']
         self.assertTrue(info['supported'])
-        self.assertEqual(info['steps_pending'], 36)
+        self.assertEqual(info['steps_pending'], 50)
         self.assertTrue(info['patches_ok'])
 
     def test_inspect_profile(self):
@@ -144,10 +144,10 @@ class ApiTest(unittest.TestCase):
         info = data['info']
         self.assertTrue(info['supported'])
         self.assertEqual(info['profile'], 'iphone11-xr')
-        self.assertEqual(info['steps_pending'], 39)
+        self.assertEqual(info['steps_pending'], 53)
         self.assertEqual(
             info['profile_result_sha256'],
-            '5e3b6912cedc7acc4ee148d1beb20b64b59388fdb9912df9c066ad62fd92b3e6')
+            '53604e8641050ddb640dad4c4eff26c8bc4aca0d242e4e611540fba39f2c90a5')
 
     def test_inspect_missing(self):
         with self.assertRaises(urllib.error.HTTPError) as ctx:
@@ -202,7 +202,8 @@ class ApiTest(unittest.TestCase):
         self.assertIsNotNone(final)
         self.assertEqual(final['state'], 'done', final)
         self.assertEqual(final['result']['version'], '1.00.11')
-        self.assertEqual(final['result']['slice_sha256'], RESULT_SHA)
+        self.assertEqual(final['result']['slice_sha256'],
+                         'c430541df5f13809e81d8e4b241c714e5e97d99bfdc85e0e92f78f56722599b6')
         self.assertEqual(final['result']['out_name'], 'MHFU_patched.ipa')
         out = final['result']['out']
         self.assertTrue(os.path.isabs(out))
@@ -220,7 +221,7 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(done['result']['profile'], 'iphone11-xr')
         self.assertEqual(
             done['result']['slice_sha256'],
-            '5e3b6912cedc7acc4ee148d1beb20b64b59388fdb9912df9c066ad62fd92b3e6')
+            '53604e8641050ddb640dad4c4eff26c8bc4aca0d242e4e611540fba39f2c90a5')
         self.assertEqual(done['result']['out_name'], 'MHFU_patched.ipa')
 
     def test_download(self):

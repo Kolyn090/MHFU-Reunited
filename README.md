@@ -8,23 +8,20 @@ I started working on this project to make the game more comfortable to play on n
 
 ## What's available
 
-- Improved interface layout and touch controls, including larger and repositioned movement and combat buttons on iPad.
-- Corrections to targeting cursors, interaction indicators, item and equipment boxes, the Gallery list, and other interface elements.
-- A graphics-engine improvement that reduces unnecessary CPU activity and may improve battery life.
-- Original FUPatch device-specific improvements, Files app access and controller-related support.
-- **Japanese (日本語), Simplified Chinese (简体中文) and Traditional Chinese (繁體中文) as optional languages** for the international iOS game, available for all seven device profiles. Add any of them, in any combination. The five original languages always stay available. Japanese was tested on an iPad Air (M2) and an iPhone 12. I tested Chinese with earlier private test builds on an iPad Air (M2) and, more briefly, on an iPhone 12. The current wording has only been checked on a computer so far, and so have Chinese without Japanese and all other models. See [Localization](https://github.com/Kolyn090/MHFU-Reunited/wiki/Localization).
+- **Interface and touch controls** that fit newer screens better, with larger and repositioned buttons on iPad. See [Interface and Controls](https://github.com/Kolyn090/MHFU-Reunited/wiki/Interface-and-Controls).
+- **Lower CPU activity** in the graphics engine, which may improve battery life. See [Performance and Battery](https://github.com/Kolyn090/MHFU-Reunited/wiki/Performance-and-Battery).
+- **Optional languages:** Japanese (日本語), Simplified Chinese (简体中文) and Traditional Chinese (繁體中文), alongside the five original languages. See [Localization](https://github.com/Kolyn090/MHFU-Reunited/wiki/Localization).
+- **The original FUPatch improvements,** including device-specific layouts, Files app access and controller-related support.
 
-The additional interface improvements have primarily been developed and tested on the **iPad Air 11-inch (M2)**. See the [device compatibility guide](https://github.com/Kolyn090/MHFU-Reunited/wiki/Device-Compatibility) for available profiles and testing limitations.
+There are seven device profiles for iPhone and iPad. Most of my own testing is on an iPad Air 11-inch (M2), so please check [Device Compatibility](https://github.com/Kolyn090/MHFU-Reunited/wiki/Device-Compatibility) before you choose one.
 
 ![Examples of enlarged and repositioned iPad controls](https://raw.githubusercontent.com/wiki/Kolyn090/MHFU-Reunited/assets/ui/ui-1-anonymized.png)
 
 ## Under development
 
-**MHnet** is a multiplayer compatibility layer intended to let native iOS hunters meet and play together with PPSSPP hunters. In private testing, iOS and PPSSPP hunters have shared Gathering Halls, played quests together, exchanged items and Guild Cards, and used Hall Chat.
+**MHnet** is a multiplayer compatibility layer intended to let native iOS hunters meet and play together with PPSSPP hunters. Hunters on both platforms have already played quests together in private testing. I've also experimented with optional cheats for offline play, though that work is paused for now.
 
-Separately, I've experimented with optional cheats for offline play, though that work is paused for now.
-
-These features are **not yet publicly available**. MHFU Reunited does not develop a patch for PSP or PPSSPP.
+These features are **not yet publicly available**. MHFU Reunited does not develop a patch for PSP or PPSSPP. See the [development progress](https://github.com/Kolyn090/MHFU-Reunited/wiki/Multiplayer-Development-Progress) for the current status.
 
 ## Patch your game
 
@@ -32,18 +29,13 @@ These features are **not yet publicly available**. MHFU Reunited does not develo
 
 You will need your own original, decrypted international MHFU iOS 1.00.11 IPA and a compatible sideloading method. The patch is applied locally in your browser; your IPA is not uploaded, and the original file is not modified.
 
-To add languages, select your device and turn on the ones you want under **Additional languages**. They are off by default. You don't need any other file.
+The optional languages are off by default. [Getting Started](https://github.com/Kolyn090/MHFU-Reunited/wiki/Getting-Started) explains every step.
 
 This is experimental, heavily AI-assisted software. Unexpected bugs and data loss are possible. Use it at your own risk and **always back up your saves** before installing or updating.
 
 ## Documentation
 
-- [Getting started](https://github.com/Kolyn090/MHFU-Reunited/wiki/Getting-Started)
-- [Interface and controls](https://github.com/Kolyn090/MHFU-Reunited/wiki/Interface-and-Controls) and [performance](https://github.com/Kolyn090/MHFU-Reunited/wiki/Performance-and-Battery)
-- [MHnet multiplayer](https://github.com/Kolyn090/MHFU-Reunited/wiki/MHnet-Multiplayer) and [development progress](https://github.com/Kolyn090/MHFU-Reunited/wiki/Multiplayer-Development-Progress)
-- [Localization](https://github.com/Kolyn090/MHFU-Reunited/wiki/Localization) and [save data](https://github.com/Kolyn090/MHFU-Reunited/wiki/Save-Data)
-- [Safety and privacy](https://github.com/Kolyn090/MHFU-Reunited/wiki/Safety-and-Privacy) and [FAQ](https://github.com/Kolyn090/MHFU-Reunited/wiki/Known-Limitations-and-FAQ)
-- [Full MHFU Reunited Wiki](https://github.com/Kolyn090/MHFU-Reunited/wiki)
+The [MHFU Reunited Wiki](https://github.com/Kolyn090/MHFU-Reunited/wiki) has the guides, compatibility details and [FAQ](https://github.com/Kolyn090/MHFU-Reunited/wiki/Known-Limitations-and-FAQ). Before you install, please read [Save Data](https://github.com/Kolyn090/MHFU-Reunited/wiki/Save-Data) and [Safety and Privacy](https://github.com/Kolyn090/MHFU-Reunited/wiki/Safety-and-Privacy). New releases are listed in the [Log of Changes](https://github.com/Kolyn090/MHFU-Reunited/wiki/Log-of-Changes).
 
 ## Credits
 

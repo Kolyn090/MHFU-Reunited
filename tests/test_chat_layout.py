@@ -67,12 +67,18 @@ class ChatPatchTest(unittest.TestCase):
         m = manifest.load_set()
         profile = manifest.select_profile(m, 'ipad-air-m2')
         expected = {s['id']:s for s in profile['steps']}
+        # Now a step of every profile, with the same bytes.
+        expected.update({'ipad.' + s['id']: s for s in m['binary_steps'] if s['feature'] == 'online-guild'})
         # Historical manifest names for the common layout helper stay stable.
         for s in self.steps:
             key = s['id'].replace('ipad.ui_layout.', 'ipad.hamburger.')
             if key == 'ipad.loading.horizontal_origin':
                 continue  # Already carried by the iPad safe-area override.
-            self.assertEqual({k:expected[key][k] for k in s if k != 'id'},
+            current = dict(expected[key])
+            if key == 'ipad.hamburger.hook':  # now the right-side controller, which still upgrades this layout
+                self.assertIn(s['replace'], current['expect_alternatives'])
+                current['replace'] = s['replace']
+            self.assertEqual({k:current[k] for k in s if k != 'id'},
                              {k:v for k,v in s.items() if k != 'id'})
 
     @unittest.skipUnless(BASELINE.is_file(), 'requires private common baseline')

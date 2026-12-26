@@ -219,6 +219,11 @@ class FocusBinaryIntegrationTest(unittest.TestCase):
                 if not focus:
                     continue
                 for actual, generated in zip(focus, self.steps):
+                    size, actual = len(generated["replace"]), dict(actual)
+                    if len(actual["replace"]) > size:  # later corrected; the helper of this builder still upgrades
+                        self.assertEqual(actual["expect_alternatives"][0][:size], generated["replace"])
+                        self.assertFalse(int(actual["expect_alternatives"][0][size:], 16) or int(actual["expect"], 16))
+                        actual.update(expect=generated["expect"], replace=generated["replace"])
                     for key in ("id", "vaddr", "expect", "replace"):
                         self.assertEqual(actual[key], generated[key])
                 spans = sorted((int(s["vaddr"], 0), int(s["vaddr"], 0) + len(s["expect"]) // 2)

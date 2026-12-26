@@ -1,9 +1,10 @@
 // Executable storage format v1. Mirrors mhfu_patch/executable_storage.py. Exact pre-sign pins only.
 // allocations: optional per-image scope (profile eligibility); absent = every allocation.
-export interface StoragePair { native_sha256: string; expanded_sha256: string; header_end: number; allocations?: string[] }
+// earlier: allocations of this image that hold earlier_payload, the bytes of the release before a correction in place.
+export interface StoragePair { native_sha256: string; expanded_sha256: string; header_end: number; allocations?: string[]; earlier?: string[] }
 export interface Allocation {
   id: string; feature: string; offset: number; size: number; alignment: number;
-  dependencies: string[]; payload: string
+  dependencies: string[]; payload: string; earlier_payload?: string
 }
 export interface StorageLedger {
   version: number; capacity: number; vmaddr: string; fileoff: string; alignment: number;
@@ -27,6 +28,7 @@ export function validateLedger(l: StorageLedger) {
     require(a && typeof a.id==='string' && a.id && !seen.has(a.id) && typeof a.feature==='string' && a.feature &&
       [a.offset,a.size,a.alignment].every(Number.isSafeInteger) && a.alignment>=4 && a.alignment<=CAP && !(a.alignment&(a.alignment-1)) && a.offset>=0 && a.offset%a.alignment===0 && a.size>0 && a.size%4===0 && a.size<=CAP-a.offset &&
       Array.isArray(a.dependencies) && a.dependencies.every(d=>typeof d==='string'&&seen.has(d)) && new Set(a.dependencies).size===a.dependencies.length && typeof a.payload==='string' && a.payload.length===a.size*2 && /^[0-9a-f]+$/.test(a.payload), 'invalid allocation fields or dependency')
+    require(a.earlier_payload===undefined||typeof a.earlier_payload==='string'&&a.earlier_payload!==a.payload&&a.earlier_payload.length===a.size*2&&/^[0-9a-f]+$/.test(a.earlier_payload),'invalid earlier payload')
     require(!spans.some(([lo,hi])=>a.offset<hi&&lo<a.offset+a.size),'overlapping executable allocations')
     spans.push([a.offset,a.offset+a.size]);seen.add(a.id)
   }
@@ -34,11 +36,11 @@ export function validateLedger(l: StorageLedger) {
   require(Array.isArray(l.qualified)&&l.qualified.length,'missing qualified executable pairs')
   const n=new Set<string>(), e=new Set<string>()
   for(const p of l.qualified) {
-    require(p && [p.native_sha256,p.expanded_sha256].every(h=>typeof h==='string'&&/^[0-9a-f]{64}$/.test(h)) && !n.has(p.native_sha256) && !e.has(p.expanded_sha256) && [0x1410,0x1460].includes(p.header_end),'invalid or duplicate executable pair')
-    pairAllocations(l,p)
-    n.add(p.native_sha256);e.add(p.expanded_sha256)
+    require(p && [p.native_sha256,p.expanded_sha256].every(h=>typeof h==='string'&&/^[0-9a-f]{64}$/.test(h)) && !n.has(p.native_sha256+(p.earlier?'-earlier':'')) && !e.has(p.expanded_sha256) && [0x1410,0x1460].includes(p.header_end),'invalid or duplicate executable pair')
+    earlierAllocations(l,p)
+    n.add(p.native_sha256+(p.earlier?'-earlier':''));e.add(p.expanded_sha256)
   }
-  require(![...n].some(h=>e.has(h)),'ambiguous executable pair')
+  require(!l.qualified.some(p=>e.has(p.native_sha256)),'ambiguous executable pair')
 }
 export function pairAllocations(l: StorageLedger, p?: StoragePair): Allocation[] {
   if(!p||p.allocations===undefined)return l.allocations
@@ -46,6 +48,12 @@ export function pairAllocations(l: StorageLedger, p?: StoragePair): Allocation[]
   require(Array.isArray(ids)&&new Set(ids).size===ids.length&&ids.every(i=>typeof i==='string'&&known.has(i)),'invalid allocation scope')
   require(ids.every(i=>known.get(i)!.dependencies.every(d=>ids.includes(d))),'allocation scope misses a dependency')
   return l.allocations.filter(a=>ids.includes(a.id))
+}
+function earlierAllocations(l: StorageLedger, p?: StoragePair): string[] {
+  const own=pairAllocations(l,p),ids=p?.earlier
+  if(ids===undefined)return []
+  require(Array.isArray(ids)&&ids.length&&new Set(ids).size===ids.length&&ids.every(i=>own.some(a=>a.id===i&&a.earlier_payload!==undefined)),'invalid earlier allocation')
+  return ids
 }
 interface Command { c: number; o: number; z: number }
 function commands(b: Uint8Array): Command[] {
@@ -103,7 +111,11 @@ function segmentCommand() {
 }
 function allocationBytes(l:StorageLedger,p?:StoragePair) {
   const b=new Uint8Array(CAP);for(let i=0;i<CAP;i+=4)set32(b,i,0xd4200000)
-  for(const a of pairAllocations(l,p))for(let i=0;i<a.size;i++)b[a.offset+i]=parseInt(a.payload.slice(2*i,2*i+2),16)
+  const earlier=earlierAllocations(l,p)
+  for(const a of pairAllocations(l,p)) {
+    const payload=earlier.includes(a.id)?a.earlier_payload!:a.payload
+    for(let i=0;i<a.size;i++)b[a.offset+i]=parseInt(payload.slice(2*i,2*i+2),16)
+  }
   return b
 }
 function expandLayout(b:Uint8Array,l:StorageLedger,headerEnd:number,p?:StoragePair) {

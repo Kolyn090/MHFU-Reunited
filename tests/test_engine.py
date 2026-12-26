@@ -10,7 +10,7 @@ from tests.common import (BASE186, FINAL, ORIG_BIN, arm64_stub,
                           have, make_synthetic_ipa)
 from mhfu_patch import engine, manifest
 
-RESULT_SHA = '6f5f3b998f2052bd2bd5138a702c815b7641b286bf7ebc155a39078e7bb44798'
+RESULT_SHA = 'c430541df5f13809e81d8e4b241c714e5e97d99bfdc85e0e92f78f56722599b6'
 BASE = 0x100000000
 
 
@@ -25,7 +25,7 @@ class BinaryStepsTest(unittest.TestCase):
     def test_source_to_final(self):
         out, applied, skipped = engine.apply_steps(self.orig, self.m)
         self.assertEqual(hashlib.sha256(out).hexdigest(), RESULT_SHA)
-        self.assertEqual(len(applied), 47)
+        self.assertEqual(len(applied), 50)
         self.assertEqual(skipped, [])
 
     def test_final_is_noop(self):
@@ -33,16 +33,16 @@ class BinaryStepsTest(unittest.TestCase):
         out, applied, skipped = engine.apply_steps(current, self.m)
         self.assertEqual(out, current)
         self.assertEqual(applied, [])
-        self.assertEqual(len(skipped), 47)
+        self.assertEqual(len(skipped), 50)
 
     @unittest.skipUnless(have(BASE186), '1.00.186 binary not available')
     def test_base186(self):
         data = Path(BASE186).read_bytes()
         out, applied, skipped = engine.apply_steps(data, self.m)
         self.assertEqual(hashlib.sha256(out).hexdigest(), RESULT_SHA)
-        self.assertEqual(len(applied), 15)
+        self.assertEqual(len(applied), 18)
         self.assertEqual(len(skipped), 32)
-        self.assertTrue(all(s.startswith(('coating.', 'engine.graphics_completion.', 'status-resistance-colons.', 'gallery.')) for s in applied), applied)
+        self.assertTrue(all(s.startswith(('coating.', 'engine.graphics_completion.', 'status-resistance-colons.', 'gallery.', 'guild_card.', 'online_guild.')) for s in applied), applied)
 
     def test_mismatch_raises(self):
         bad = bytearray(self.orig)
@@ -58,16 +58,16 @@ class BinaryStepsTest(unittest.TestCase):
     def test_profiles(self):
         expected = {
             'iphone11-xr':
-                '4061b97d581acabd89a94e93688865e716699f6724e04c4cd6bc58bf509d1376',
+                '53604e8641050ddb640dad4c4eff26c8bc4aca0d242e4e611540fba39f2c90a5',
             'iphone11-pro':
-                '97687e98aa5f6f5f895c69e3fbf6a540c2249c0853cad161d312310c01e527f3',
+                '4f2bddd4dd7a8e51e0e14e4da3dcc8ae92a002dbc2a4e9025d24a647eab7235d',
             'iphone12-14': RESULT_SHA,
             'iphone14pro-15':
-                '325bea923ee4c01dd07b1c39374455054ea75183d0bf50e4d89153805ac4f083',
+                'd0501baf5495130c85f2cd19cbd5bfcd2f4c2721b649ae1bd20df76d891dcdea',
             'iphone14-15-promax':
-                '09948a630a8348ce6186233260071cf04d136ba0ba43b19b1ec995c96c1967fa',
+                'c986a55d25a0d369f43934dc5a5a15af4e21a85366e68e689b8dbcef322458c3',
             'iphone16-17':
-                '325bea923ee4c01dd07b1c39374455054ea75183d0bf50e4d89153805ac4f083',
+                'd0501baf5495130c85f2cd19cbd5bfcd2f4c2721b649ae1bd20df76d891dcdea',
         }
         for profile_id, sha in expected.items():
             profile = manifest.select_profile(self.m, profile_id)
@@ -115,7 +115,7 @@ class LookAndPatchTest(unittest.TestCase):
         info = engine.look(self.ipa)
         self.assertTrue(info['supported'])
         self.assertEqual(info['match'], 'source')
-        self.assertEqual(info['steps_pending'], 47)
+        self.assertEqual(info['steps_pending'], 50)
         self.assertEqual(info['steps_applied'], 0)
         self.assertEqual(info['exe_kind'], 'thin')
         self.assertEqual(info['arm64_sha256'],
@@ -134,7 +134,7 @@ class LookAndPatchTest(unittest.TestCase):
         self.assertTrue(info['supported'])
         self.assertEqual(info['match'], 'result')
         self.assertEqual(info['steps_pending'], 0)
-        self.assertEqual(info['steps_applied'], 47)
+        self.assertEqual(info['steps_applied'], 50)
 
     def test_look_unknown(self):
         ipa = make_synthetic_ipa(os.path.join(self.tmp.name, 'x.ipa'),
@@ -154,7 +154,7 @@ class LookAndPatchTest(unittest.TestCase):
         report = engine.patch(self.ipa, out, dry_run=True)
         self.assertFalse(os.path.exists(out))
         self.assertEqual(report['version'], '1.00.11')
-        self.assertEqual(len(report['applied']), 47)
+        self.assertEqual(len(report['applied']), 50)
         self.assertEqual(report['members'], 4)
 
     def test_patch_output(self):
@@ -182,12 +182,12 @@ class LookAndPatchTest(unittest.TestCase):
         self.assertEqual(info['match'], 'source')
         self.assertEqual(info['profile'], 'iphone11-xr')
         self.assertEqual(info['profile_label'], 'iPhone 11 / XR')
-        self.assertEqual(info['steps_total'], 50)
-        self.assertEqual(info['steps_pending'], 50)
+        self.assertEqual(info['steps_total'], 53)
+        self.assertEqual(info['steps_pending'], 53)
         self.assertEqual(info['steps_applied'], 0)
         self.assertEqual(
             info['profile_result_sha256'],
-            '4061b97d581acabd89a94e93688865e716699f6724e04c4cd6bc58bf509d1376')
+            '53604e8641050ddb640dad4c4eff26c8bc4aca0d242e4e611540fba39f2c90a5')
         self.assertEqual([p['id'] for p in info['profiles']],
                          ['iphone11-xr', 'iphone11-pro', 'iphone12-14',
                           'iphone14pro-15', 'iphone14-15-promax',
@@ -200,13 +200,13 @@ class LookAndPatchTest(unittest.TestCase):
         self.assertEqual(report['profile'], 'iphone11-xr')
         self.assertEqual(
             report['slice_sha256'],
-            '4061b97d581acabd89a94e93688865e716699f6724e04c4cd6bc58bf509d1376')
+            '53604e8641050ddb640dad4c4eff26c8bc4aca0d242e4e611540fba39f2c90a5')
         with zipfile.ZipFile(out) as zf:
             self.assertIsNone(zf.testzip())
             exe = zf.read('Payload/MH Unite.app/MH Unite')
             self.assertEqual(
                 hashlib.sha256(exe).hexdigest(),
-                '4061b97d581acabd89a94e93688865e716699f6724e04c4cd6bc58bf509d1376')
+                '53604e8641050ddb640dad4c4eff26c8bc4aca0d242e4e611540fba39f2c90a5')
 
     def test_look_profile_result(self):
         m = manifest.load_set()
@@ -219,9 +219,9 @@ class LookAndPatchTest(unittest.TestCase):
         self.assertTrue(info['supported'])
         self.assertEqual(info['match'], 'result')
         self.assertEqual(info['profile'], 'iphone11-xr')
-        self.assertEqual(info['steps_total'], 50)
+        self.assertEqual(info['steps_total'], 53)
         self.assertEqual(info['steps_pending'], 0)
-        self.assertEqual(info['steps_applied'], 50)
+        self.assertEqual(info['steps_applied'], 53)
 
     def test_same_path_rejected(self):
         with self.assertRaises(engine.PatchError):
@@ -247,7 +247,7 @@ class LookAndPatchTest(unittest.TestCase):
 
         # Includes the inventory layout and right-side controller allocations and hooks.
         expected_sha = (
-            '898775c9a3394505205ea4f6f0ee30a942053292fbd779a38d96bb18a67f14f9'
+            'ba0de4ef73a58a29aadbb43546bc222ca0c6dd3005a916c4881a7a7a972e074a'
         )
 
         self.assertEqual(report['profile'], 'ipad-air-m2')

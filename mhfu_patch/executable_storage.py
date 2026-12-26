@@ -52,6 +52,10 @@ def validate_layout(ledger):
                 len(set(deps)) != len(deps) or not isinstance(payload, str) or
                 len(payload) != size*2 or re.fullmatch('[0-9a-f]+', payload) is None):
             raise StorageError('invalid allocation fields or dependency')
+        earlier = a.get('earlier_payload', '')
+        if 'earlier_payload' in a and (not isinstance(earlier, str) or earlier == payload or
+                                       len(earlier) != size*2 or re.fullmatch('[0-9a-f]+', earlier) is None):
+            raise StorageError('invalid earlier payload')
         if any(start < hi and lo < start+size for lo, hi in spans):
             raise StorageError('overlapping executable allocations')
         spans.append((start, start+size)); seen.add(ident)
@@ -70,11 +74,11 @@ def validate_ledger(ledger):
             raise StorageError('invalid executable pair')
         n, e = pair.get('native_sha256'), pair.get('expanded_sha256')
         if (any(not isinstance(h, str) or re.fullmatch('[0-9a-f]{64}', h) is None for h in (n, e)) or
-                n in native or e in expanded or pair.get('header_end') not in (0x1410, 0x1460)):
+                (n, 'earlier' in pair) in native or e in expanded or pair.get('header_end') not in (0x1410, 0x1460)):
             raise StorageError('invalid or duplicate executable pair')
-        pair_allocations(ledger, pair)
-        native.add(n); expanded.add(e)
-    if native & expanded:
+        earlier_allocations(ledger, pair)
+        native.add((n, 'earlier' in pair)); expanded.add(e)
+    if {n for n, _ in native} & expanded:
         raise StorageError('ambiguous executable pair')
 
 
@@ -97,6 +101,21 @@ def pair_allocations(ledger, pair=None):
     if any(d not in chosen for i in ids for d in known[i]['dependencies']):
         raise StorageError('allocation scope misses a dependency')
     return [a for a in entries if a['id'] in chosen]
+
+
+def earlier_allocations(ledger, pair):
+    """IDs of the allocations that hold their earlier payload in this image.
+
+    An allocation that was corrected in place keeps the bytes of the release before it. A pair of that
+    release lists it, so that its executable is still recognized and brought up to date.
+    """
+    if pair is None or 'earlier' not in pair:
+        pair_allocations(ledger, pair)
+        return set()
+    ids, able = pair['earlier'], {a['id'] for a in pair_allocations(ledger, pair) if 'earlier_payload' in a}
+    if not isinstance(ids, list) or not ids or any(not isinstance(i, str) or i not in able for i in ids) or len(set(ids)) != len(ids):
+        raise StorageError('invalid earlier allocation')
+    return set(ids)
 
 
 def commands(data):
@@ -183,8 +202,9 @@ def segment_command():
 def allocation_bytes(ledger, pair=None):
     validate_layout(ledger)
     out=bytearray(struct.pack('<I',0xd4200000)*(CAP//4))
+    earlier=earlier_allocations(ledger,pair)
     for a in pair_allocations(ledger, pair):
-        out[a['offset']:a['offset']+a['size']]=bytes.fromhex(a['payload'])
+        out[a['offset']:a['offset']+a['size']]=bytes.fromhex(a['earlier_payload' if a['id'] in earlier else 'payload'])
     return out
 
 

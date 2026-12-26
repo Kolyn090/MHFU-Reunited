@@ -8,8 +8,11 @@ import tempfile
 import unittest
 import zipfile
 
-from tests.common import (ORIGINAL_IPA, PATCHED_IPA, RESULT_SHA, ROOT, have,
+from tests.common import (ORIGINAL_IPA, PATCHED_IPA, ROOT, have,
                           member_map)
+
+# Default profile without added languages. MHFU_PATCHED_IPA is the browser patcher's output for the same choice.
+RESULT_SHA = 'c430541df5f13809e81d8e4b241c714e5e97d99bfdc85e0e92f78f56722599b6'
 
 
 def file_sha(path):
@@ -34,7 +37,7 @@ class CliE2ETest(unittest.TestCase):
         self.assertEqual(cp.returncode, 0, cp.stderr)
         info = json.loads(cp.stdout)
         self.assertTrue(info['supported'])
-        self.assertEqual(info['steps_pending'], 36)
+        self.assertEqual(info['steps_pending'], 50)
         self.assertEqual(info['match'], 'source')
         self.assertEqual(info['app_name'], 'MH Unite')
 

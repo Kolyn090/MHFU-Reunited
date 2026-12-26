@@ -41,7 +41,7 @@ const rootMember = 'Payload/MH Unite.app/'
 const executable = rootMember + 'MH Unite'
 const plist = new Uint8Array(Buffer.from('YnBsaXN0MDDUAQIDBAUGBwhfEBJDRkJ1bmRsZUV4ZWN1dGFibGVfEBJDRkJ1bmRsZUlkZW50aWZpZXJfEBpDRkJ1bmRsZVNob3J0VmVyc2lvblN0cmluZ15VSURldmljZUZhbWlseVhNSCBVbml0ZV8QFGxvY2FsLmZ1cGF0Y2guc2FtcGxlVzEuMDAuMTGhCRABCBEmO1hncIePkQAAAAAAAAEBAAAAAAAAAAoAAAAAAAAAAAAAAAAAAACT', 'base64'))
 const wrap = exe => zipSync({ [executable]: exe, [rootMember + 'Info.plist']: plist })
-const IPAD_RESULT = '898775c9a3394505205ea4f6f0ee30a942053292fbd779a38d96bb18a67f14f9'
+const IPAD_RESULT = 'ba0de4ef73a58a29aadbb43546bc222ca0c6dd3005a916c4881a7a7a972e074a'
 const FILE = 0x738000, CAP = 0x10000
 
 async function patch(bytes, manifest, profile) {
@@ -58,12 +58,14 @@ execFileSync('python3', ['-c', `
 import os, sys
 sys.path.insert(0, sys.argv[1])
 from mhfu_patch import engine, manifest
-from tests.test_executable_storage import released_manifest, previous_manifest, legacy_manifest
+from tests.test_executable_storage import published_manifest, released_manifest, previous_manifest, legacy_manifest
 m = manifest.load_set(); raw = open(sys.argv[2], 'rb').read(); os.makedirs(sys.argv[3])
 for p in m['profiles']:
     open(os.path.join(sys.argv[3], p['id']), 'wb').write(engine.apply_steps(raw, m, profile=p['id'])[0])
-# Results of the three previous releases (pinned by the test module), used as upgrade inputs.
+# Results of the four previous releases (pinned by the test module), used as upgrade inputs.
 for p in m['profiles']:
+    open(os.path.join(sys.argv[3], p['id'] + '-published'), 'wb').write(
+        engine.apply_steps(raw, published_manifest(m), profile=p['id'])[0])
     open(os.path.join(sys.argv[3], p['id'] + '-released'), 'wb').write(
         engine.apply_steps(raw, released_manifest(m), profile=p['id'])[0])
     open(os.path.join(sys.argv[3], p['id'] + '-previous'), 'wb').write(
@@ -84,7 +86,8 @@ test('every profile matches the Python engine byte for byte', async () => {
     const controller = result.applied.filter(id => id.startsWith('ipad.right_controller.'))
     assert.ok(result.applied.includes('status-resistance-colons.1'), profile.id)
     assert.equal(result.applied.filter(id => id.startsWith('gallery.')).length, 5, profile.id)
-    assert.equal(result.applied.filter(id => id.startsWith('ipad.guild_card.')).length, profile.id === 'ipad-air-m2' ? 2 : 0, profile.id)
+    assert.equal(result.applied.filter(id => id.startsWith('guild_card.')).length, 2, profile.id)
+    assert.equal(result.applied.filter(id => id.startsWith('online_guild.')).length, 1, profile.id)
     if (profile.id === 'ipad-air-m2') {
       assert.equal(result.binarySha256, IPAD_RESULT)
       assert.equal(inventory.length, 19)
@@ -108,7 +111,7 @@ test('repeat patching and upgrades are stable', async () => {
     assert.deepEqual(exe, outputs[profile.id], profile.id)
     assert.equal(result.binarySha256, profile.result_sha256)
   }
-  const sources = browser.MANIFEST.profiles.flatMap(p => [[p.id, p.id + '-released'], [p.id, p.id + '-previous']])
+  const sources = browser.MANIFEST.profiles.flatMap(p => [[p.id, p.id + '-published'], [p.id, p.id + '-released'], [p.id, p.id + '-previous']])
   for (const [id, name] of [...sources, ['ipad-air-m2', 'ipad-legacy']]) {
     const source = new Uint8Array(await readFile(join(python, name)))
     assert.notDeepEqual(source, outputs[id], name)

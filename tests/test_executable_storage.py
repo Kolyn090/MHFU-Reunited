@@ -19,12 +19,31 @@ ALLOCATIONS = [
     (INVENTORY, 'ipad-inventory', 0, 3996, 16, [],
      'ad34f4b0e6153da8c04a0ecf42c18ddf6932013ff94479ddd04be6acd5d8bdab'),
     (CONTROLLER, 'ipad-right-controller', 4000, 4820, 16, [], '4e3ce951beba1fb3dc0feb7868b3cda9dafb63988c2bd89401a5529d9336cbf5'),
-    (OPERATIONS, 'ipad-inventory', 8832, 1540, 16, [INVENTORY], '9a0f7556c9eb63eaeb2c112c581b06a91f055fec809bc2bc0efc971b186591a5'),
+    (OPERATIONS, 'ipad-inventory', 8832, 1540, 16, [INVENTORY], '37d2db51b635a8a41e6b11cf521be7d8d74e0fd2bf1ac373be29b7dd0be1e0b9'),
 ]
+# Item Box helper of the releases before the Combine correction, which kept its place and size.
+EARLIER_OPERATIONS = '9a0f7556c9eb63eaeb2c112c581b06a91f055fec809bc2bc0efc971b186591a5'
 USED = 3996 + 4820 + 1540
-# iPad Air M2 executable with the Gallery and Guild Card corrections.
-IPAD_RESULT = '898775c9a3394505205ea4f6f0ee30a942053292fbd779a38d96bb18a67f14f9'
+# iPad Air M2 executable with the Gallery, Guild Card and Combine corrections.
+IPAD_RESULT = 'ba0de4ef73a58a29aadbb43546bc222ca0c6dd3005a916c4881a7a7a972e074a'
 IPAD_NATIVE = 'e384d86447850c0b011ca8b16f64a13d86b9f8e11a4d5a35071b51b97ba4c927'
+# Results of the release with the Gallery corrections and with the Guild Card correction on the iPad only.
+PUBLISHED = {
+    'iphone11-xr': ('d30773ce036b1436c4b866c02c5f66e014c08953dfb2d949371babf26cfba5f0',
+        '4061b97d581acabd89a94e93688865e716699f6724e04c4cd6bc58bf509d1376'),
+    'iphone11-pro': ('52e391c799f221c7a25cc57baec6b995cce3f4769f8bb3cde165f2dfdde3d2bf',
+        '97687e98aa5f6f5f895c69e3fbf6a540c2249c0853cad161d312310c01e527f3'),
+    'iphone12-14': ('57b35131e02e5b4e36d24e5a3a619ba9342000134dfde1142f59d9a20a6841bb',
+        '6f5f3b998f2052bd2bd5138a702c815b7641b286bf7ebc155a39078e7bb44798'),
+    'iphone14pro-15': ('b424f0aeb65734cf36593564c5f1471d797a874eeee9b8af64f465b641702e08',
+        '325bea923ee4c01dd07b1c39374455054ea75183d0bf50e4d89153805ac4f083'),
+    'iphone14-15-promax': ('2f19529a05164ce58cb3ae052b23dd1fdb58c421d042f65cbd1f0be975b70621',
+        '09948a630a8348ce6186233260071cf04d136ba0ba43b19b1ec995c96c1967fa'),
+    'iphone16-17': ('b424f0aeb65734cf36593564c5f1471d797a874eeee9b8af64f465b641702e08',
+        '325bea923ee4c01dd07b1c39374455054ea75183d0bf50e4d89153805ac4f083'),
+    'ipad-air-m2': ('e384d86447850c0b011ca8b16f64a13d86b9f8e11a4d5a35071b51b97ba4c927',
+        '898775c9a3394505205ea4f6f0ee30a942053292fbd779a38d96bb18a67f14f9'),
+}
 # Results of the release before the Gallery and Guild Card corrections (native, with storage), still accepted as upgrade inputs.
 RELEASED = {
     'iphone11-xr': ('97a805b87e21d3fd12cfb1220181a6314bb7dcd310f13db7a3c08c497420f67b',
@@ -42,7 +61,7 @@ RELEASED = {
     'ipad-air-m2': ('4559e428082d026484d367f3f92b5afbfdc8a9fddfa3a70b6e192236f01bd54e',
         'e2974bef01d23e76f8161fd0c679cdf121aa2299f577ea92823a032509d57d4d'),
 }
-CORRECTIONS = ('gallery', 'ipad-guild-card')
+CORRECTIONS = ('gallery', 'guild-card')
 # Results of the release before that one, also accepted.
 PREVIOUS = {
     'iphone11-xr': ('66cf265f25434b525eaf59c6792bd1326b5462de3644bec5faba9373f5122332',
@@ -75,9 +94,30 @@ def inventory_steps(m):
     return [s for s in ipad(m)['steps'] if s['feature'] == 'ipad-inventory']
 
 
+def hall_on_ipad_only(m):
+    """Before the corrective release only the iPad profile had the Online Guild step."""
+    hall = [s for s in m['binary_steps'] if s['feature'] == 'online-guild']
+    assert len(hall) == 1
+    m['binary_steps'] = [s for s in m['binary_steps'] if s not in hall]
+    ipad(m)['steps'] += hall
+
+
+def published_manifest(m):
+    """The manifest steps and pins of the release before the Combine correction and the iPhone Guild Card and Online Guild corrections."""
+    m = copy.deepcopy(m)
+    hall_on_ipad_only(m)
+    card = [s for s in m['binary_steps'] if s['feature'] == 'guild-card']
+    m['binary_steps'] = [s for s in m['binary_steps'] if s not in card]
+    ipad(m)['steps'] += card
+    for p in m['profiles']:
+        p['native_result_sha256'], p['result_sha256'] = PUBLISHED[p['id']]
+    return m
+
+
 def released_manifest(m):
     """The manifest steps and pins of the release before the Gallery and Guild Card corrections."""
     m = copy.deepcopy(m)
+    hall_on_ipad_only(m)
     m['binary_steps'] = [s for s in m['binary_steps'] if s['feature'] not in CORRECTIONS]
     for p in m['profiles']:
         p['steps'] = [s for s in p['steps'] if s['feature'] not in CORRECTIONS]
@@ -117,6 +157,8 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual([(a['id'], a['feature'], a['offset'], a['size'], a['alignment'], a['dependencies'],
                            hashlib.sha256(bytes.fromhex(a['payload'])).hexdigest())
                           for a in self.l['allocations']], ALLOCATIONS)
+        earlier = {a['id']: hashlib.sha256(bytes.fromhex(a['earlier_payload'])).hexdigest() for a in self.l['allocations'] if 'earlier_payload' in a}
+        self.assertEqual(earlier, {OPERATIONS: EARLIER_OPERATIONS})
         self.assertEqual(self.l['remaining_capacity'], storage.CAP - USED)
         self.assertEqual(len(inventory_steps(self.m)), 19)
 
@@ -142,6 +184,26 @@ class LedgerTest(unittest.TestCase):
                                           dependencies=[INVENTORY], payload='1f2003d5'))
         ledger['remaining_capacity'] -= 4
         ledger['qualified'][0]['allocations'] = ['dep']
+        with self.assertRaises(storage.StorageError):
+            storage.validate_ledger(ledger)
+
+    def test_earlier_payload(self):
+        """Only the images of the releases before the Combine correction hold the earlier Item Box helper."""
+        listed = {q['expanded_sha256']: q['earlier'] for q in self.l['qualified'] if 'earlier' in q}
+        self.assertEqual(listed, {pins['ipad-air-m2'][1]: [OPERATIONS] for pins in (PUBLISHED, RELEASED)})
+        pair = next(i for i, q in enumerate(self.l['qualified']) if 'earlier' in q)
+        for bad in ([], 'x', [1], ['missing'], [INVENTORY], [OPERATIONS, OPERATIONS]):
+            ledger = copy.deepcopy(self.l)
+            ledger['qualified'][pair]['earlier'] = bad
+            with self.subTest(bad=bad), self.assertRaises(storage.StorageError):
+                storage.validate_ledger(ledger)
+        for bad in ('', 'zz', 5, None, self.l['allocations'][2]['payload']):
+            ledger = copy.deepcopy(self.l)
+            ledger['allocations'][2]['earlier_payload'] = bad
+            with self.subTest(payload=str(bad)[:8]), self.assertRaises(storage.StorageError):
+                storage.validate_ledger(ledger)
+        ledger = copy.deepcopy(self.l)                                   # a second current image of the same native program
+        ledger['qualified'].append({**ledger['qualified'][-1], 'expanded_sha256': '1' * 64})
         with self.assertRaises(storage.StorageError):
             storage.validate_ledger(ledger)
 
@@ -189,18 +251,25 @@ class StorageBinaryTest(unittest.TestCase):
         self.assertEqual(ipad(self.m)['native_result_sha256'], IPAD_NATIVE)
 
     def test_corrections_change_only_their_words(self):
-        """Every profile gains the Gallery words. Only the iPad gains the Guild Card words."""
+        """Every profile gains the Gallery and Guild Card words, and the iPhones the Online Guild word. The iPad also gets the corrected Item Box helper, in the same place."""
         released = released_manifest(self.m)
         for p in self.m['profiles']:
             with self.subTest(profile=p['id']):
                 changed = bytearray(engine.apply_steps(self.orig, released, profile=p['id'])[0])
                 self.assertEqual(storage.sha(bytes(changed)), RELEASED[p['id']][1])
                 steps = [s for s in self.m['binary_steps'] + p['steps'] if s['feature'] in CORRECTIONS]
-                self.assertEqual(sum(len(s['replace']) // 2 for s in steps), 80 if p['id'] == 'ipad-air-m2' else 72)
+                self.assertEqual(sum(len(s['replace']) // 2 for s in steps), 80)
+                if p['id'] != 'ipad-air-m2':
+                    steps += [s for s in self.m['binary_steps'] if s['feature'] == 'online-guild']
                 for s in steps:
                     off = int(s['vaddr'], 16) - 0x100000000
                     self.assertEqual(changed[off:off + len(s['expect']) // 2].hex(), s['expect'])
                     changed[off:off + len(s['replace']) // 2] = bytes.fromhex(s['replace'])
+                if p['id'] == 'ipad-air-m2':
+                    a = next(a for a in self.m['executable_storage']['allocations'] if a['id'] == OPERATIONS)
+                    off = storage.FILE + a['offset']
+                    self.assertEqual(changed[off:off + a['size']].hex(), a['earlier_payload'])
+                    changed[off:off + a['size']] = bytes.fromhex(a['payload'])
                 self.assertEqual(bytes(changed), self.out[p['id']])
 
     def test_only_listed_steps_change_the_previous_release(self):
@@ -249,7 +318,9 @@ class StorageBinaryTest(unittest.TestCase):
             target = self.out[p['id']]
             old = engine.apply_steps(self.orig, previous, profile=p['id'])[0]
             published = engine.apply_steps(self.orig, released_manifest(self.m), profile=p['id'])[0]
-            sources = {'result': target, 'released': published, 'released native': storage.normalize(published, ledger), 'native': storage.normalize(target, ledger),
+            latest = engine.apply_steps(self.orig, published_manifest(self.m), profile=p['id'])[0]
+            self.assertEqual(storage.sha(latest), PUBLISHED[p['id']][1])
+            sources = {'result': target, 'published': latest, 'published native': storage.normalize(latest, ledger), 'released': published, 'released native': storage.normalize(published, ledger), 'native': storage.normalize(target, ledger),
                        'previous': old, 'previous native': storage.normalize(old, ledger)}
             if p['id'] == 'ipad-air-m2':
                 sources['before inventory'] = engine.apply_steps(self.orig, legacy, profile=p['id'])[0]
@@ -262,7 +333,7 @@ class StorageBinaryTest(unittest.TestCase):
 
     def test_damaged_or_unknown_inputs_rejected(self):
         good = self.out['ipad-air-m2']
-        hooks = [int(s['vaddr'], 16) - 0x100000000 for s in ipad(self.m)['steps'][15:]]
+        hooks = [int(s['vaddr'], 16) - 0x100000000 for s in ipad(self.m)['steps'][14:]]
         payloads = [storage.FILE + a['offset'] + x for a in self.m['executable_storage']['allocations']
                     for x in (0, a['size'] - 1)]
         for at in (COLON, *hooks, *payloads, storage.FILE + storage.CAP - 1):
