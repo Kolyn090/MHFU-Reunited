@@ -1,0 +1,107 @@
+name: Compatibility report
+description: The game doesn't install, start, fit the screen or play correctly on your device.
+title: "[Compatibility] "
+labels: ["compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. **Don't attach or link:**
+        - game files (IPA), save files or the Japanese quest package
+        - passwords, Apple Account details, signing certificates or device identifiers
+        - crash logs, diagnostic files or network recordings
+
+        A description in your own words is enough. Please check that screenshots show nothing private.
+
+        Please back up your save before you try anything again.
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: The exact model, for example iPad Air 11-inch (M2).
+    validations:
+      required: true
+  - type: input
+    id: ios
+    attributes:
+      label: iOS or iPadOS version
+      placeholder: "18.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Device profile in the patcher
+      options:
+        - "iPhone 11 / XR"
+        - "iPhone 11 Pro / Pro Max"
+        - "iPhone 12 / 13 / 14"
+        - "iPhone 14 Pro / 15"
+        - "iPhone 14 Pro Max / 15 Plus / 15 Pro Max"
+        - "iPhone 16 / 17"
+        - "iPad Air 11-inch"
+        - "I don't know"
+    validations:
+      required: true
+  - type: input
+    id: patched
+    attributes:
+      label: Date you patched the game
+      description: The patcher shows no version number, so the date tells me which release you have.
+      placeholder: December 27, 2026
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: How far did you get?
+      options:
+        - "The patcher refused my file"
+        - "Patched, but it doesn't install"
+        - "Installed, but it doesn't start"
+        - "It starts, but closes later"
+        - "It plays, but the layout or touch areas are wrong"
+        - "It plays, with another problem"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What do you see?
+      description: Name the screen or menu. A screenshot helps with layout problems.
+    validations:
+      required: true
+  - type: input
+    id: signing
+    attributes:
+      label: Installation method
+      description: The name of the sideloading tool and its version. Don't include your Apple Account or any certificate.
+  - type: checkboxes
+    id: options
+    attributes:
+      label: Options you chose in the patcher
+      options:
+        - label: Restored Content (on by default)
+        - label: Japanese quest package (optional file, please don't attach it)
+        - label: Japanese
+        - label: Simplified Chinese
+        - label: Traditional Chinese
+        - label: Damage Multiplier (iPad Air 11-inch and iPhone 12 / 13 / 14 only)
+        - label: Damage Display (iPad Air 11-inch and iPhone 12 / 13 / 14 only)
+  - type: dropdown
+    id: earlier
+    attributes:
+      label: Did an earlier patched version work on this device?
+      options:
+        - "Yes"
+        - "No"
+        - "I haven't tried one"
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: The file I chose is an original, decrypted international version 1.00.11.
+          required: true
+        - label: This report contains no game files, save files, passwords, logs or other private information.
+          required: true

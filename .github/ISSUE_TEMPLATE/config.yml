@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or help
+    url: https://github.com/Kolyn090/MHFU-Reunited/discussions/categories/q-a
+    about: Ask about patching, installing or playing. Please read the Wiki FAQ first.
+  - name: Feature suggestion
+    url: https://github.com/Kolyn090/MHFU-Reunited/discussions/categories/ideas
+    about: Suggest an improvement.
+  - name: Translation feedback
+    url: https://github.com/Kolyn090/MHFU-Reunited/discussions/categories/translation-feedback
+    about: Report a wrong, unnatural or cut-off text in any language.
+  - name: Security problem
+    url: https://github.com/Kolyn090/MHFU-Reunited/security/advisories/new
+    about: Report it privately to the maintainer. Please don't open a public issue.

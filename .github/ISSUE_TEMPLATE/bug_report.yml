@@ -1,0 +1,114 @@
+name: Bug report
+description: Something in the patcher, the patched game or the Save Editor doesn't work as described.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. **Don't attach or link:**
+        - game files (IPA), save files or the Japanese quest package
+        - passwords, Apple Account details, signing certificates or device identifiers
+        - crash logs, diagnostic files or network recordings
+
+        A description in your own words is enough. Please check that screenshots show nothing private.
+
+        Cross-platform multiplayer (MHnet) is in development and not publicly available, so there is nothing to report about it here yet.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is the problem?
+      options:
+        - "Browser patcher page"
+        - "Installing or starting the game"
+        - "Interface or touch controls"
+        - "Added language (not the wording)"
+        - "Restored Content"
+        - "Save Editor"
+        - "Cheats"
+        - "Loading or saving"
+        - "Something else"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: If there was an error message, please copy its text. For the Save Editor, name the value you changed. Your save is not needed.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I see it too?
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: The exact model, for example iPad Air 11-inch (M2). Write "not relevant" for a problem with the page or the Save Editor on a computer.
+    validations:
+      required: true
+  - type: input
+    id: ios
+    attributes:
+      label: iOS or iPadOS version
+      description: Write "not relevant" if no iPhone or iPad is involved.
+      placeholder: "18.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Device profile in the patcher
+      options:
+        - "iPhone 11 / XR"
+        - "iPhone 11 Pro / Pro Max"
+        - "iPhone 12 / 13 / 14"
+        - "iPhone 14 Pro / 15"
+        - "iPhone 14 Pro Max / 15 Plus / 15 Pro Max"
+        - "iPhone 16 / 17"
+        - "iPad Air 11-inch"
+        - "I don't know"
+        - "Not relevant"
+    validations:
+      required: true
+  - type: input
+    id: patched
+    attributes:
+      label: Date you patched the game
+      description: The patcher shows no version number, so the date tells me which release you have. Write "not relevant" for a problem with the page or the Save Editor.
+      placeholder: December 27, 2026
+    validations:
+      required: true
+  - type: checkboxes
+    id: options
+    attributes:
+      label: Options you chose in the patcher
+      options:
+        - label: Restored Content (on by default)
+        - label: Japanese quest package (optional file, please don't attach it)
+        - label: Japanese
+        - label: Simplified Chinese
+        - label: Traditional Chinese
+        - label: Damage Multiplier (iPad Air 11-inch and iPhone 12 / 13 / 14 only)
+        - label: Damage Display (iPad Air 11-inch and iPhone 12 / 13 / 14 only)
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and computer
+      description: Only for problems with the page or the Save Editor.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: I patched an original, decrypted international version 1.00.11, or this is not about a patched game.
+          required: true
+        - label: This report contains no game files, save files, passwords, logs or other private information.
+          required: true
