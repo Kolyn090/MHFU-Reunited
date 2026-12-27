@@ -4,4 +4,4 @@ export const CHEATS = [
   { id: 'damage-display', label: 'cheats.display', note: 'cheats.display.note' },
 ] as const
 export type Cheat = (typeof CHEATS)[number]['id']
-export const CHEAT_PROFILES: string[] = ['ipad-air-m2', 'iphone12-14']
+export const CHEAT_PROFILES: string[] = ['ipad-air-m2', 'iphone12-14', 'iphone11-xr', 'iphone11-pro', 'iphone14pro-15', 'iphone14-15-promax', 'iphone16-17']

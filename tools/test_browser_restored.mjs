@@ -34,7 +34,7 @@ async function patched({ manifest, additions }, id, input = source, sink = () =>
 
 test('the list of programs', () => {
   const all = ['programs', 'cheats'].flatMap(kind => Object.values(overlay[kind]).flatMap(s => Object.values(s).flatMap(c => Object.values(c))))
-  assert.equal(all.length, 144)
+  assert.equal(all.length, 224)
   for (const state of ['content', 'quests']) {
     assert.deepEqual(Object.keys(overlay.programs[state]).sort(), [...ALL].sort())
     for (const c of ALL) {

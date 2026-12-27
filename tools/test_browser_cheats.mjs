@@ -47,7 +47,9 @@ const plist = async o => Buffer.from(await b.readMember(o.output, o.members.get(
 test('the list of cheats, devices and language choices', () => {
   assert.deepEqual(Object.keys(overlay.profiles).sort(), [...b.CHEAT_PROFILES].sort())
   for (const pins of Object.values(overlay.profiles)) assert.deepEqual(Object.keys(pins).sort(), [...ALL].sort())
-  assert.equal(new Set(Object.values(overlay.profiles).flatMap(p => Object.values(p).map(x => x.qualified.expanded_sha256))).size, 16)
+  assert.deepEqual(Object.keys(overlay.profiles).sort(), b.MANIFEST.profiles.map(p => p.id).sort())
+  const programs = Object.values(overlay.profiles).flatMap(p => Object.values(p).map(x => x.qualified.expanded_sha256))
+  assert.deepEqual([programs.length, new Set(programs).size], [56, 48])          // two device profiles share their programs
 })
 
 for (const choice of CHOICES) for (const id of b.CHEAT_PROFILES) test(`${choice}, ${id}: only the program, Info.plist and the library differ`, async () => {
