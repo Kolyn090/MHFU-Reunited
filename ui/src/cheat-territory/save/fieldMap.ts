@@ -56,6 +56,8 @@ export const SLOT_FIELDS: readonly Field[] = [
   field('itemPouch', 0x3f28, 'record', 0x4, 24),
   field('playtime', 0x3fc8, 'u32', 0x4),
   field('monstersCaptured', 0x402c, 'u16', 0x2, 90),
+  field('monstersLargest', 0x40e0, 'u16', 0x2, 90),
+  field('monstersSmallest', 0x4194, 'u16', 0x2, 90),
   field('monstersSlain', 0x4248, 'u16', 0x2, 90),
   field('equipmentPresets', 0x4334, 'record', 0x20, 20),
   field('receivedCards', 0x45b4, 'record', 0x100c, 96),

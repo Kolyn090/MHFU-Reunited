@@ -15,7 +15,7 @@ EMPTY_INDEX = {'schema': 1, 'package_sha256': None, 'profiles': [], 'version': N
 CHUNKS = 'SaveEditor', 'cheats', 'restored'
 SOURCES = {'CheatTerritory.tsx', 'cheats.ts', 'options.ts',
            *('save/' + name for name in ('SaveEditor.tsx', 'carryLimits.ts', 'codec.ts', 'constants.ts', 'edit.ts', 'fieldMap.ts', 'gameLayer.ts', 'index.ts',
-                                         'model.ts', 'nameFingerprints.json', 'nameRules.ts', 'names.en.json', 'names.ts', 'nameWords.json', 'read.ts', 'rename.ts', 'write.ts'))}
+                                         'model.ts', 'monsters.ts', 'nameFingerprints.json', 'nameRules.ts', 'names.en.json', 'names.ts', 'nameWords.json', 'read.ts', 'rename.ts', 'write.ts'))}
 PATCHES = {'cheat-library.zip', 'cheats.json', 'chinese-programs.json', 'chinese-resources.json', 'ja-r14-corrections.zip', 'japanese-text.zip', 'japanese.json',
            'language-pictures.zip', 'index.json', 'mhfu-ios.json', 'mhnet-package-index.json', 'restored.json', 'tw-text.zip', 'zh-text.zip'}
 # Restored Content: its sources, and the form of its data. The quest package and every quest file stay with the player.

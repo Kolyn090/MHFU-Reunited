@@ -11,9 +11,10 @@ import {
   type EquipmentEntry, type GuildCard, type Hunter, type ItemEntry, type ReceivedCard,
 } from './model.ts'
 import {
-  VALUE_LIMITS, applyDrafts, draftText, exportSave, formatValue, itemKey, listChanges, nameKey, quantityLimit, removeDraft, setDraft, valueKey,
-  type Change, type Drafts, type EditId, type EditKey, type ItemArea, type ValueId,
+  VALUE_LIMITS, applyDrafts, draftText, exportSave, formatValue, itemKey, listChanges, nameKey, quantityLimit, monsterKey, removeDraft, setDraft, valueKey,
+  type Change, type CountId, type Drafts, type EditId, type EditKey, type ItemArea, type SizeId, type ValueId,
 } from './edit.ts'
+import { MONSTER_LIMIT, MONSTER_LIST, hunted, monsterName, type Monster, type MonsterKind } from './monsters.ts'
 import { nameWords } from './nameRules.ts'
 import { Names, type Name } from './names.ts'
 
@@ -25,6 +26,7 @@ type Tab = (typeof TABS)[number]
 
 const number = new Intl.NumberFormat('en')
 const VALUE_LABELS: Record<ValueId, string> = { zenny: 'Zenny', pokkePoints: 'Pokke Points', playtime: 'Playtime' }
+const MONSTER_LABELS: Record<CountId | SizeId, string> = { monstersSlain: 'slain', monstersCaptured: 'captured', monstersLargest: 'largest size', monstersSmallest: 'smallest size' }
 const AREA_LABELS: Record<ItemArea, string> = { itemPouch: 'pouch', itemBox: 'box' }
 
 interface Editor {
@@ -64,7 +66,7 @@ function Editable({ editKey, id, value, label, max = 0 }: { editKey: EditKey; id
           inputMode={id === 'playtime' || id === 'name' ? 'text' : 'numeric'}
           spellCheck={false}
           autoComplete="off"
-          className={`h-8 text-right tabular-nums ${id === 'itemBox' || id === 'itemPouch' ? 'w-16' : id === 'name' ? 'w-44' : 'w-32'} ${change ? 'border-primary' : ''}`}
+          className={`h-8 text-right tabular-nums ${id === 'itemBox' || id === 'itemPouch' ? 'w-16' : id === 'monstersSlain' || id === 'monstersCaptured' ? 'w-16 px-2' : id === 'name' ? 'w-44' : 'w-32'} ${change ? 'border-primary' : ''}`}
           value={drafts.get(editKey) ?? draftText(id, value)}
           onChange={(event) => set(editKey, event.target.value)}
         />
@@ -109,17 +111,18 @@ function Values({ rows }: { rows: [string, ReactNode][] }) {
   )
 }
 
-function Table({ head, rows }: { head: string[]; rows: { key: number; cells: ReactNode[] }[] }) {
+/** The columns from `right` on are aligned to the right. */
+function Table({ head, rows, right = head.length - 1 }: { head: string[]; rows: { key: number; cells: ReactNode[] }[]; right?: number }) {
   return (
     <div className="max-h-[420px] overflow-auto rounded-lg border border-border">
       <table className="w-full text-[13px]">
         <thead className="sticky top-0 bg-background text-left text-[12px] text-muted-foreground">
-          <tr>{head.map((label) => <th key={label} scope="col" className="px-2 py-1.5 font-medium sm:px-3 last:text-right">{label}</th>)}</tr>
+          <tr>{head.map((label, index) => <th key={label} scope="col" className={`px-2 py-1.5 font-medium sm:px-3 ${index >= right ? 'text-right' : ''}`}>{label}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-border">
           {rows.map((row) => (
             <tr key={row.key}>
-              {row.cells.map((cell, index) => <td key={index} className="px-2 py-1.5 align-top sm:px-3 tabular-nums last:text-right">{cell}</td>)}
+              {row.cells.map((cell, index) => <td key={index} className={`px-2 py-1.5 align-top sm:px-3 tabular-nums ${index >= right ? 'text-right' : ''}`}>{cell}</td>)}
             </tr>
           ))}
         </tbody>
@@ -229,14 +232,63 @@ function Cards({ hunter, names }: { hunter: Hunter; names: Names }) {
   )
 }
 
+type MonsterFilter = 'recorded' | 'all' | Exclude<MonsterKind, 'locked'>
+const MONSTER_FILTERS: Record<MonsterFilter, string> = {
+  recorded: 'With hunts', all: 'All monsters', capturable: 'Can be captured', slainOnly: 'Elder dragons and others', small: 'Small monsters',
+}
+
+function MonsterRecords({ hunter, names }: { hunter: Hunter; names: Names }) {
+  const { slot, editing, changes } = useEditor()
+  const [chosen, setChosen] = useState<MonsterFilter | null>(null)
+  const filter = chosen ?? (editing ? 'all' : 'recorded')
+  const recorded = new Map(hunter.monsters.map((entry) => [entry.id, entry]))
+  const changed = (id: number) => changes.has(monsterKey(slot, 'monstersSlain', id)) || changes.has(monsterKey(slot, 'monstersCaptured', id))
+  const { shown, field } = useFilter(
+    MONSTER_LIST.filter(({ id, kind }) => filter === 'all' || (filter === 'recorded' ? recorded.has(id) || changed(id) : kind === filter)),
+    ({ id }) => monsterName(names, id),
+  )
+  const count = ({ id: monster, kind }: Monster, id: CountId, value: number) => {
+    const possible = id === 'monstersSlain' ? kind !== 'locked' : kind === 'capturable'
+    // An unusual number in the save is shown, but it can not be changed.
+    if (!possible && value === 0) return <span className="text-[12px] text-muted-foreground">{kind === 'locked' ? 'Locked' : 'Not possible'}</span>
+    return <Editable editKey={monsterKey(slot, id, monster)} id={id} value={value} max={possible ? MONSTER_LIMIT : null} label={`${monsterName(names, monster).text}, ${MONSTER_LABELS[id]}`} />
+  }
+  return (
+    <Section title="Monster Records" note={`${hunter.monsters.length} with hunts`}>
+      <div className="flex gap-2">
+        <div className="min-w-0 flex-1">{field('Find a monster')}</div>
+        <select aria-label="Show monsters" className="h-8 max-w-[45%] rounded-md border border-input bg-background px-2 text-[13px] text-foreground" value={filter} onChange={(event) => setChosen(event.target.value as MonsterFilter)}>
+          {Object.entries(MONSTER_FILTERS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </div>
+      {shown.length ? <Table head={['Monster', 'Slain', 'Captured']} right={1} rows={shown.map((monster) => {
+        const { slain, captured } = recorded.get(monster.id) ?? { slain: 0, captured: 0 }
+        return {
+          key: monster.id,
+          cells: [
+            <><NameText name={monsterName(names, monster.id)} /><span className="block text-[12px] text-muted-foreground">Hunted: {number.format(hunted(slain, captured))}</span></>,
+            count(monster, 'monstersSlain', slain), count(monster, 'monstersCaptured', captured),
+          ],
+        }
+      })} /> : <Empty>{filter === 'recorded' && !recorded.size ? 'No hunts are recorded.' : 'Nothing found.'}</Empty>}
+      {(editing || [...changes.values()].some(({ id }) => id in MONSTER_LABELS)) && (
+        <div className="mt-2 space-y-1.5 text-[12px] leading-relaxed text-muted-foreground">
+          <p>Hunted is slain plus captured. The game itself mostly shows the total of a monster and its variants, for example Rathian, Pink Rathian and Gold Rathian together.</p>
+          <p>
+            <strong className="font-semibold text-foreground">Higher counts can unlock things in the game:</strong> titles, awards, training quests and other quests. The game does this
+            itself, at its next check. Lower counts do not necessarily take these back. Keep the original save if you may want to return to it.
+          </p>
+          <p>A monster without hunts may also get the normal size, 100, as its largest and smallest size. The list of pending changes shows this. Sizes that the save already has are kept.</p>
+        </div>
+      )}
+    </Section>
+  )
+}
+
 function Statistics({ hunter, names }: { hunter: Hunter; names: Names }) {
   return (
     <>
-      <Section title="Monsters" note={`${hunter.monsters.length} recorded`}>
-        {hunter.monsters.length ? <Table head={['Monster', 'Slain', 'Captured']} rows={hunter.monsters.map((entry) => ({
-          key: entry.id, cells: [<NameText name={names.monster(entry.id)} />, number.format(entry.slain), number.format(entry.captured)],
-        }))} /> : <Empty>No hunts are recorded.</Empty>}
-      </Section>
+      <MonsterRecords hunter={hunter} names={names} />
       <Section title="Weapon use">
         <Values rows={hunter.card.weaponUse.map((count, id) => [names.weaponClass(id).known ? names.weaponClass(id).text : `Unknown weapon class ${id}`, number.format(count)])} />
       </Section>
@@ -284,7 +336,7 @@ function Summary({ changes, hunters, names, onRevert, onDiscard, onExport, busy 
   changes: Change[]; hunters: (Hunter | null)[]; names: Names; onRevert: (key: EditKey) => void; onDiscard: () => void; onExport: () => void; busy: boolean
 }) {
   const label = ({ id, itemId, position }: Change) =>
-    id === 'itemPouch' || id === 'itemBox' ? `${names.item(itemId ?? 0).text} (${AREA_LABELS[id]} ${position})` : id === 'name' ? 'Name' : VALUE_LABELS[id]
+    id === 'monstersSlain' || id === 'monstersCaptured' || id === 'monstersLargest' || id === 'monstersSmallest' ? `${monsterName(names, position ?? 0).text}, ${MONSTER_LABELS[id]}` : id === 'itemPouch' || id === 'itemBox' ? `${names.item(itemId ?? 0).text} (${AREA_LABELS[id]} ${position})` : id === 'name' ? 'Name' : VALUE_LABELS[id]
   const invalid = changes.filter(({ error }) => error).length
   return (
     <section aria-label="Pending changes" className="mt-7 rounded-lg border border-input p-3">
@@ -298,11 +350,12 @@ function Summary({ changes, hunters, names, onRevert, onDiscard, onExport, busy 
             <span className="min-w-0">
               <span className="block text-[12px] text-muted-foreground">Slot {change.slot + 1}, {hunters[change.slot]?.name}</span>
               {label(change)}
+              {change.automatic && <span className="block text-[12px] text-muted-foreground">Set automatically, because this monster had no hunts</span>}
             </span>
             <span className="flex shrink-0 items-center gap-1 text-right tabular-nums">
               <span className="text-muted-foreground line-through">{formatValue(change.id, change.original)}</span>
               {change.value === null ? <span className="ml-1 text-destructive-foreground">Not valid</span> : <span className="ml-1 font-semibold">{formatValue(change.id, change.value)}</span>}
-              <button type="button" aria-label={`Revert ${label(change)}, slot ${change.slot + 1}`} title="Revert" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => onRevert(change.key)}><X className="size-3.5" /></button>
+              {change.automatic ? <span className="w-[22px]" /> : <button type="button" aria-label={`Revert ${label(change)}, slot ${change.slot + 1}`} title="Revert" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => onRevert(change.key)}><X className="size-3.5" /></button>}
             </span>
           </li>
         ))}
@@ -487,7 +540,7 @@ export default function SaveEditor() {
               </nav>
               <div className="mb-3 flex items-center justify-between gap-3">
                 <p className="text-[12px] text-muted-foreground">
-                  {editing ? 'You can change the name, playtime, zenny, Pokke Points and item quantities.' : 'View only.'}
+                  {editing ? 'You can change the name, playtime, zenny, Pokke Points, item quantities and monster records.' : 'View only.'}
                 </p>
                 <Button variant="outline" className="guild-profile guild-edit" aria-pressed={editing} onClick={() => setEditing(!editing)}>
                   {editing ? <Check /> : <Pencil />}{editing ? 'Done' : 'Edit'}
