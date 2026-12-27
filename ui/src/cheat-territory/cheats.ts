@@ -8,18 +8,21 @@ import type { Allocation, StoragePair } from '../lib/executableStorage'
 import { LANGUAGES, type Language } from '../lib/languages'
 import { CHEATS, type Cheat } from './options'
 
+/** Checksums of another reviewed program that carries the same cheats. */
+export interface OtherProgram { native: string; expanded: string }
 type Pin = { base_sha256: string; qualified: StoragePair }
 const PROFILES = overlay.profiles as unknown as Record<string, Record<string, Pin>>
 const MEMBER = 'Frameworks/' + overlay.library.name
 function requireValue(ok: unknown, message: string): asserts ok { if (!ok) throw new PatchError('Cheats: ' + message) }
 
 /** Adds the chosen cheats to the patch set of the ordinary page. The given patch set is not changed. */
-export function cheatManifest(ordinary: PatchManifest, profileId: string, languages: readonly Language[], chosen: readonly Cheat[]): PatchManifest {
+export function cheatManifest(ordinary: PatchManifest, profileId: string, languages: readonly Language[], chosen: readonly Cheat[], other?: OtherProgram): PatchManifest {
   const cheats = CHEATS.map(c => c.id).filter(id => chosen.includes(id))
   requireValue(cheats.length && chosen.every(c => cheats.includes(c)), 'unknown cheat')
-  const pin = PROFILES[profileId]?.[LANGUAGES.map(l => l.id).filter(id => languages.includes(id)).join('+') || 'none']
-  requireValue(pin, 'not available for this device')
   const manifest = structuredClone(ordinary), profile = manifest.profiles?.find(p => p.id === profileId), ledger = manifest.executable_storage
+  let pin: Pin | undefined = PROFILES[profileId]?.[LANGUAGES.map(l => l.id).filter(id => languages.includes(id)).join('+') || 'none']
+  requireValue(pin, 'not available for this device')
+  if (other && profile) pin = { base_sha256: profile.result_sha256, qualified: { ...pin.qualified, native_sha256: other.native, expanded_sha256: other.expanded } }
   requireValue(ledger && profile?.result_sha256 === pin.base_sha256, 'does not match this version of the patcher')
   manifest.slice.intermediate_sha256.push(pin.base_sha256)
   profile.steps.push(...(overlay.steps as PatchStep[]))
@@ -41,8 +44,8 @@ export async function openLibrary(data: Uint8Array): Promise<Record<string, Uint
   return { [MEMBER]: library }
 }
 
-export async function prepareCheats(ordinary: { manifest: PatchManifest; additions: Record<string, Uint8Array> }, profileId: string, languages: readonly Language[], chosen: readonly Cheat[]) {
-  const manifest = cheatManifest(ordinary.manifest, profileId, languages, chosen)
+export async function prepareCheats(ordinary: { manifest: PatchManifest; additions: Record<string, Uint8Array> }, profileId: string, languages: readonly Language[], chosen: readonly Cheat[], other?: OtherProgram) {
+  const manifest = cheatManifest(ordinary.manifest, profileId, languages, chosen, other)
   const response = await fetch(packageUrl)
   requireValue(response.ok, 'could not load the cheat library')
   return { manifest, additions: { ...ordinary.additions, ...await openLibrary(new Uint8Array(await response.arrayBuffer())) } }

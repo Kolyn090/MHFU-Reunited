@@ -25,12 +25,15 @@ const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
 import { MHNET_PROFILES, prepareMhnet } from "@/lib/mhnet";
 import { JAPANESE_PROFILES } from "@/lib/japanese";
 import { LANGUAGES, prepareLanguages, type Language } from "@/lib/languages";
+import { QUEST_PACKAGE, readQuestPackage } from "@/restored-content/questPackage";
 import { CheatTerritory } from "@/cheat-territory/CheatTerritory";
 import { CHEATS, CHEAT_PROFILES, type Cheat } from "@/cheat-territory/options";
 
 const PROFILES = MANIFEST.profiles ?? [];
 const DEFAULT_PROFILE =
   PROFILES.find((profile) => profile.default) ?? PROFILES[0];
+
+type QuestFile = { name: string; bytes?: Uint8Array; error?: string };
 
 function App() {
   const [file, setFile] = useState<File | null>(null);
@@ -40,6 +43,10 @@ function App() {
   const [cheatsOpened, setCheatsOpened] = useState(0);
   const cheatsRef = useRef<HTMLHeadingElement>(null);
   const [outCheats, setOutCheats] = useState("");
+  const [restored, setRestored] = useState(true);
+  const [quests, setQuests] = useState<QuestFile | null>(null);
+  const [outRestored, setOutRestored] = useState("");
+  const questRef = useRef<HTMLInputElement>(null);
   const [profileId, setProfileId] = useState(DEFAULT_PROFILE?.id ?? "");
   const [outProfile, setOutProfile] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
@@ -74,6 +81,19 @@ function App() {
     setFile(null);
     if (inputRef.current) inputRef.current.value = "";
   }, [clearUrl]);
+
+  const chooseQuests = useCallback(async (chosen: File | undefined) => {
+    if (questRef.current) questRef.current.value = "";
+    if (!chosen) return;
+    setQuests({ name: chosen.name });
+    // Another file may have been chosen, or this one removed, while it was read.
+    const finish = (result: QuestFile) => setQuests((now) => now && now.name === result.name && !now.bytes ? result : now);
+    try {
+      finish({ name: chosen.name, bytes: await readQuestPackage(chosen) });
+    } catch (err) {
+      finish({ name: chosen.name, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, []);
 
   const cheatLabels = CHEATS.filter(({ id }) => cheats.includes(id)).map(({ label }) => label).join(", ");
 
@@ -110,9 +130,16 @@ function App() {
         manifest: integration?.manifest ?? MANIFEST,
         additions: integration?.additions ?? ADDITIONS,
       };
-      const { manifest, additions } = cheats.length
-        ? await (await import("@/cheat-territory/cheats")).prepareCheats(ordinary, profileId, languages, cheats)
+      const extra = restored ? await import("@/restored-content/restored") : null;
+      const questBytes = quests?.bytes ?? null;
+      const complete = extra
+        ? await extra.prepareRestored(source, ordinary, profileId, languages, questBytes, (done, total) =>
+            setDetail(`Preparing Restored Content · ${done}/${total} files`))
         : ordinary;
+      const { manifest, additions } = cheats.length
+        ? await (await import("@/cheat-territory/cheats")).prepareCheats(complete, profileId, languages, cheats,
+            extra?.cheatProgram(profileId, languages, !!questBytes))
+        : complete;
       const result = await patchIpa(
         source,
         (part) => {
@@ -137,6 +164,7 @@ function App() {
       setOutSize(result.size);
       setOutProfile(result.profileLabel ?? "");
       setOutCheats(cheatLabels);
+      setOutRestored(extra ? `Restored Content: ${questBytes ? "with" : "without"} the collaboration quests` : "");
       setPct(100);
       setDetail("");
       setPhase("done");
@@ -144,7 +172,7 @@ function App() {
       setError(e instanceof Error ? e.message : String(e));
       setPhase("error");
     }
-  }, [file, phase, clearUrl, profileId, enableMhnet, languages, cheats, cheatLabels]);
+  }, [file, phase, clearUrl, profileId, enableMhnet, languages, cheats, cheatLabels, restored, quests]);
 
   const busy = phase === "patching";
 
@@ -166,6 +194,7 @@ function App() {
               <h2>Patch complete</h2>
               <p className="guild-output-name">{outName} · {mb(outSize)}</p>
               {outProfile && <p className="guild-muted">{outProfile}</p>}
+              {outRestored && <p className="guild-muted" data-testid="out-restored">{outRestored}</p>}
               {outCheats && <p className="guild-muted">Cheats: {outCheats}</p>}
               <div className="guild-complete-actions">
                 <Button asChild className="guild-primary" data-testid="download-button">
@@ -267,7 +296,7 @@ function App() {
               )}
 
               {MHNET_PROFILES.includes(profileId) && <label className="guild-checkbox">
-                <input type="checkbox" checked={enableMhnet} disabled={busy || languages.length > 0 || cheats.length > 0} onChange={e => setEnableMhnet(e.target.checked)} />
+                <input type="checkbox" checked={enableMhnet} disabled={busy || languages.length > 0 || cheats.length > 0 || restored} onChange={e => setEnableMhnet(e.target.checked)} />
                 Enable MHnet (local binary package)
               </label>}
 
@@ -294,6 +323,86 @@ function App() {
                       </label>
                     ))}
                   </div>
+                </section>
+              )}
+
+              {JAPANESE_PROFILES.includes(profileId) && (
+                <section className="guild-section" aria-labelledby="restored-label">
+                  <h2 id="restored-label">Restored Content</h2>
+                  <label className="guild-checkbox">
+                    <input
+                      type="checkbox"
+                      data-testid="restored-content"
+                      checked={restored}
+                      disabled={busy || enableMhnet}
+                      onChange={(e) => {
+                        setRestored(e.target.checked);
+                        if (!e.target.checked) setQuests(null);
+                      }}
+                    />
+                    <span>
+                      Restore content from the Japanese version
+                      <span className="guild-muted guild-cheat-note">
+                        Optional. Adds equipment, materials, quest rewards and titles that the international version
+                        left out, and the Challenge Quests for offline play.
+                      </span>
+                    </span>
+                  </label>
+                  {restored && (
+                    <div className="guild-quest-package">
+                      <h3 id="quest-package-label">Japanese quest package (optional)</h3>
+                      <p className="guild-muted">
+                        Adds ten collaboration quests. The file is not included and you do not need it for anything
+                        else. Only one version is supported: a ZIP file of {QUEST_PACKAGE.size.toLocaleString("en-US")} bytes.
+                      </p>
+                      <input
+                        ref={questRef}
+                        data-testid="quest-input"
+                        type="file"
+                        accept=".zip,application/zip"
+                        className="sr-only"
+                        tabIndex={-1}
+                        aria-label="Japanese quest package"
+                        onChange={(event) => void chooseQuests(event.target.files?.[0])}
+                      />
+                      <div className="guild-file">
+                        <Button
+                          variant="outline"
+                          className="guild-secondary"
+                          aria-describedby="quest-package-label"
+                          onClick={() => questRef.current?.click()}
+                          disabled={busy}
+                        >
+                          <Upload />
+                          Choose ZIP
+                        </Button>
+                        {quests ? (
+                          <div className="guild-file-details">
+                            <div className="guild-file-text" aria-live="polite">
+                              <span className="guild-filename" title={quests.name}>{quests.name}</span>
+                              <span data-testid="quest-state" className={quests.error ? "guild-refused" : "guild-muted"}>
+                                {quests.error ? `${quests.error} Remove it or choose another file.` : quests.bytes ? "Accepted" : "Checking…"}
+                              </span>
+                            </div>
+                            {!busy && (
+                              <button type="button" aria-label="Remove quest package" className="guild-remove" onClick={() => setQuests(null)}>
+                                <X className="size-4" />
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="guild-muted">No file selected</span>
+                        )}
+                      </div>
+                      <details className="guild-muted">
+                        <summary>SHA-256 of the supported file</summary>
+                        <code>{QUEST_PACKAGE.sha256}</code>
+                      </details>
+                    </div>
+                  )}
+                  <p className="guild-muted">
+                    Thank you to viciousShadow for preserving the Japanese event quests.
+                  </p>
                 </section>
               )}
 
@@ -337,7 +446,7 @@ function App() {
                 data-testid="patch-button"
                 className="guild-primary guild-patch"
                 onClick={() => void runPatch()}
-                disabled={!file || busy || (PROFILES.length > 0 && !profileId)}
+                disabled={!file || busy || (restored && !!quests && !quests.bytes) || (PROFILES.length > 0 && !profileId)}
               >
                 {busy ? (
                   <>
@@ -369,8 +478,8 @@ function App() {
           )}
 
           <p className="guild-privacy">
-            Everything runs in this browser tab — the IPA is never uploaded.
-            The original file is not modified.
+            Everything runs in this browser tab — your files are never uploaded.
+            The original files are not modified.
           </p>
         </CardContent>
       </Card>

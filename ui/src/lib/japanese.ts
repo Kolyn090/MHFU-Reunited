@@ -12,12 +12,12 @@ export const JAPANESE_PROFILES: string[] = data.profiles.map(p => p.id)
 const APP = 'Payload/MH Unite.app/'
 const LANGUAGES = [0, 0, 2, 1, 4, 3, 0] // language slot -> text block of the international files
 const POINTERS = [0x10, 0x08, 0x24, 0x1c, 0x0c, 0x20, 0x18, 0x14]
-const RECORD = 0x4c, HEADER = 52
+export const RECORD = 0x4c, HEADER = 52
 function requireValue(ok: unknown, message: string): asserts ok { if (!ok) throw new PatchError('Japanese: ' + message) }
-const u32 = (b: Uint8Array, o: number) => new DataView(b.buffer, b.byteOffset, b.byteLength).getUint32(o, true)
-const set32 = (b: Uint8Array, o: number, v: number) => new DataView(b.buffer, b.byteOffset, b.byteLength).setUint32(o, v, true)
-const words = (values: number[]) => { const b = new Uint8Array(4 * values.length); values.forEach((v, i) => set32(b, 4 * i, v)); return b }
-function join(parts: Uint8Array[]): Uint8Array {
+export const u32 = (b: Uint8Array, o: number) => new DataView(b.buffer, b.byteOffset, b.byteLength).getUint32(o, true)
+export const set32 = (b: Uint8Array, o: number, v: number) => new DataView(b.buffer, b.byteOffset, b.byteLength).setUint32(o, v, true)
+export const words = (values: number[]) => { const b = new Uint8Array(4 * values.length); values.forEach((v, i) => set32(b, 4 * i, v)); return b }
+export function join(parts: Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
   let at = 0
   for (const p of parts) { out.set(p, at); at += p.length }
@@ -25,7 +25,7 @@ function join(parts: Uint8Array[]): Uint8Array {
 }
 
 /** The text blocks of one quest record: six texts for each language in the file. */
-function readTexts(b: Uint8Array, record: number) {
+export function readTexts(b: Uint8Array, record: number) {
   const dispatch = u32(b, record + 0x14)
   const tables = [...new Set(LANGUAGES.map((_, i) => u32(b, dispatch + 4 * i)))].sort((x, y) => x - y)
   const blocks = tables.map(table => Array.from({ length: 6 }, (_, i) => {
@@ -37,7 +37,7 @@ function readTexts(b: Uint8Array, record: number) {
 }
 
 /** The same blocks written again at another place. */
-function writeTexts(blocks: Uint8Array[][], start: number) {
+export function writeTexts(blocks: Uint8Array[][], start: number) {
   const parts: Uint8Array[] = [], tables: number[] = []
   let at = start
   const add = (p: Uint8Array) => { parts.push(p); at += p.length }
@@ -71,10 +71,33 @@ export function buildQuestList(base: Uint8Array, donor: Uint8Array, localized?: 
   return join([words([...starts, 0]), ...parts])
 }
 
+export interface QuestRecord { header: Uint8Array; blocks: Uint8Array[][] }
+/** The same quest list with more quests at the end. */
+export function rebuildQuestList(base: Uint8Array, extra: QuestRecord[]): Uint8Array {
+  const count = u32(base, 0) / 4 - 1
+  requireValue(Number.isInteger(count) && count > 0 && count + extra.length < 100, 'unexpected quest list')
+  const present = Array.from({ length: count }, (_, i) => {
+    const start = u32(base, 4 * i), texts = readTexts(base, start)
+    requireValue(texts.end === (u32(base, 4 * i + 4) || base.length), 'unexpected quest list')
+    return { header: base.slice(start, start + HEADER), blocks: texts.blocks }
+  })
+  const parts: Uint8Array[] = [], starts: number[] = []
+  let at = 4 * (count + extra.length + 1)
+  for (const { header, blocks } of [...present, ...extra]) {
+    const { bytes, dispatch } = writeTexts(blocks, at + HEADER)
+    starts.push(at)
+    set32(header, 0x14, dispatch)
+    set32(header, 0x30, 0)
+    parts.push(header, bytes)
+    at += HEADER + bytes.length
+  }
+  return join([words([...starts, 0]), ...parts])
+}
+
 const sha1 = async (b: Uint8Array) => new Uint8Array(await crypto.subtle.digest('SHA-1', b as unknown as BufferSource))
 const MULTIPLIERS = [0x1709, 0x3df3, 0x747b, 0xb381], MODULI = [0xff9d, 0xffa9, 0xffc7, 0xfff1]
 /** The game's own mission file cipher. It works the same in both directions. */
-function cipher(raw: Uint8Array): Uint8Array {
+export function cipher(raw: Uint8Array): Uint8Array {
   requireValue(raw.length > 32 && raw.length <= 0x6800 && raw.length % 4 === 0, 'unexpected mission size')
   const out = raw.slice(), view = new DataView(out.buffer)
   const state = MULTIPLIERS.map((m, i) => view.getUint16(2 * i, true) || m)
@@ -103,9 +126,13 @@ export async function buildMission(base: Uint8Array, donor: Uint8Array, localize
   for (const o of POINTERS) set32(head, o, u32(head, o) + shift)
   if (u32(head, RECORD + 0x30)) set32(head, RECORD + 0x30, u32(head, RECORD + 0x30) + shift)
   set32(head, RECORD + 0x14, dispatch)
-  const payload = join([head, bytes, game])
+  return sealMission(base, join([head, bytes, game]))
+}
+
+/** The file for a quest's data, with the start values of `raw` and the game's own checksum. */
+export async function sealMission(raw: Uint8Array, payload: Uint8Array): Promise<Uint8Array> {
   const digest = await sha1(join([payload, new TextEncoder().encode('Vd6gh8F30wA86Ex5')]))
-  return cipher(join([base.subarray(0, 8), words([payload.length]), digest, payload]))
+  return cipher(join([raw.subarray(0, 8), words([payload.length]), digest, payload]))
 }
 
 /** The Japanese language picture: the changes of the project applied to the player's own picture. */

@@ -11,17 +11,21 @@ import zipfile
 
 EMPTY_INDEX = {'schema': 1, 'package_sha256': None, 'profiles': [], 'version': None}
 
-# Cheat Territory: the page parts that are loaded later, its sources, and the one reviewed library.
-CHUNKS = 'SaveEditor', 'cheats'
+# The page parts that are loaded later, the sources of Cheat Territory, and its one reviewed library.
+CHUNKS = 'SaveEditor', 'cheats', 'restored'
 SOURCES = {'CheatTerritory.tsx', 'cheats.ts', 'options.ts',
            *('save/' + name for name in ('SaveEditor.tsx', 'carryLimits.ts', 'codec.ts', 'constants.ts', 'edit.ts', 'fieldMap.ts', 'gameLayer.ts', 'index.ts',
                                          'model.ts', 'nameFingerprints.json', 'nameRules.ts', 'names.en.json', 'names.ts', 'nameWords.json', 'read.ts', 'rename.ts', 'write.ts'))}
 PATCHES = {'cheat-library.zip', 'cheats.json', 'chinese-programs.json', 'chinese-resources.json', 'ja-r14-corrections.zip', 'japanese-text.zip', 'japanese.json',
-           'language-pictures.zip', 'index.json', 'mhfu-ios.json', 'mhnet-package-index.json', 'tw-text.zip', 'zh-text.zip'}
+           'language-pictures.zip', 'index.json', 'mhfu-ios.json', 'mhnet-package-index.json', 'restored.json', 'tw-text.zip', 'zh-text.zip'}
+# Restored Content: its sources, and the form of its data. The quest package and every quest file stay with the player.
+RESTORED = {'questPackage.ts', 'restored.ts'}
+QUESTS = {'60001', '60002', '60003', '60004', '60005', '60006', '60007', '60008', '60009', '60036'}
+QUEST_LANGUAGES = {'en', 'fr', 'de', 'it', 'es', 'zh', 'tw'}
 CHEATS = {'damage-multiplier', 'damage-display'}
 # Nothing of multiplayer, of another tool or of a private folder may be in Cheat Territory.
 PRIVATE = re.compile(rb'mhnet|hall.?chat|lobi|ppsspp|aemu|ad.?hoc|packet|(?<!ob)server|(?<!un)relay|probe|multiplayer/|/Users/|/private/|\.\./\.\./\.\./\.\./|game_words|name_words|build_moderation|hunter_name|virtual:', re.I)
-# Research notes name places of the game program. The reviewed list of changes in cheats.json has to.
+# Research notes name places of the game program. The reviewed list of changes in cheats.json has to, and so has the one in restored.json.
 ADDRESS = re.compile(rb'0x100[0-9a-f]{6}\b', re.I)
 NETWORK = re.compile(rb'\0_(?:socket|connect|bind|listen|accept|send(?:to|msg)?|recv(?:from|msg)?|getaddrinfo|gethostby\w+|nw_\w+|CFSocket\w*|CFStream\w*|CFHTTP\w*|CFURL\w*|'
                      rb'OBJC_CLASS_\$_NSURL\w*|OBJC_CLASS_\$_NSStream|OBJC_CLASS_\$_NSHost)(?=\0)')
@@ -38,7 +42,7 @@ def language_packages(root):
 
 
 def without_private_content(name, data):
-    found = PRIVATE.search(data) or 'cheats' not in name and ADDRESS.search(data)
+    found = PRIVATE.search(data) or not re.search('cheats|restored', name) and ADDRESS.search(data)
     if found:
         raise ValueError('private content in %s: %s' % (name, found.group().decode('ascii', 'replace')))
 
@@ -101,6 +105,37 @@ def cheat_package(root):
     return library['package_sha256']
 
 
+def restored_content(root):
+    """Checks the sources and the data of Restored Content: facts, our own translations and checksums, but no quest file, and nothing to get one."""
+    folder, path = root / 'ui/src/restored-content', root / 'patches/restored.json'
+    if {p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.name != '.DS_Store'} != RESTORED or any(p.is_symlink() for p in (path, *folder.rglob('*'))):
+        raise ValueError('unapproved or missing Restored Content source')
+    raw = path.read_bytes()
+    for name, data in (('restored.json', raw), *((name, (folder / name).read_bytes()) for name in sorted(RESTORED))):
+        without_private_content(name, data)
+        if re.search(rb'https?:|\bfetch\b', data):
+            raise ValueError('Restored Content names a network address: ' + name)
+    data = json.loads(raw)
+    if set(data) != {'schema', 'note', 'package', 'texts', 'rewards', 'quests', 'files', 'steps', 'edits', 'programs', 'cheats'} or set(data['package']) != {'size', 'sha256'}:
+        raise ValueError('unapproved part in restored.json')
+    if set(data['quests']) != QUESTS:
+        raise ValueError('expected exactly the ten quests')
+    for quest in data['quests'].values():
+        if set(quest) != {'sha256', 'size', 'pointers', 'texts'} or set(quest['texts']) != QUEST_LANGUAGES or \
+                any(len(texts) != 6 or any(type(t) is not str or len(t) > 400 for t in texts) for texts in quest['texts'].values()) or \
+                not 0 < len(quest['pointers']) < 100 or any(type(p) is not int or not 0 <= p < 1 << 16 for p in quest['pointers']):
+            raise ValueError('quest data in restored.json')
+    code = sum(len(row['replace']) // 2 for state in data['steps'].values() for row in state)
+    if code > 4096 or any(len(row['replace']) > 2048 for state in data['steps'].values() for row in state) or \
+            any(len(row['replace']) > 128 for state in data['edits'].values() for rows in state.values() for row in rows):
+        raise ValueError('unexpected amount of program changes in restored.json')
+    # A copy of the package or of one of its quests under any other name.
+    sizes, digests = {data['package']['size'], *(q['size'] for q in data['quests'].values())}, {data['package']['sha256'], *(q['sha256'] for q in data['quests'].values())}
+    for path in (*(root / 'patches').rglob('*'), *(root / 'ui/src').rglob('*'), *(root / 'mhfu_patch').rglob('*')):
+        if path.is_file() and path.stat().st_size in sizes and hashlib.sha256(path.read_bytes()).hexdigest() in digests:
+            raise ValueError('a file of the quest package: ' + path.relative_to(root).as_posix())
+
+
 def verify(root):
     root = Path(root).resolve()
     index = json.loads((root / 'patches/mhnet-package-index.json').read_text())
@@ -109,6 +144,7 @@ def verify(root):
     package_dir = root / 'patches/mhnet-package'
     if package_dir.is_symlink() or (package_dir.exists() and any(package_dir.rglob('*'))):
         raise ValueError('runtime package directory must be absent or empty')
+    restored_content(root)
     web = root / 'mhfu_patch/web'
     paths = [path for path in web.rglob('*') if path.is_file() or path.is_symlink()]
     packages = []
@@ -145,11 +181,11 @@ def verify(root):
             raise ValueError('unresolved or external distribution asset: ' + reference)
         targets.add(target)
     if sorted(chunks) != sorted(CHUNKS) or any(len(found) != 1 for found in chunks.values()):
-        raise ValueError('expected exactly the parts of Cheat Territory')
+        raise ValueError('expected exactly the later parts of the page')
     later = {found[0] for found in chunks.values()}
     # They are loaded only after the player asked for them.
     if targets & {path.resolve() for path in later} or any(path.name not in code for path in later):
-        raise ValueError('a part of Cheat Territory is not loaded on demand')
+        raise ValueError('a later part of the page is not loaded on demand')
     if targets != {path.resolve() for path in paths if path != web / 'index.html' and path not in later}:
         raise ValueError('unreferenced or missing generated assets')
     for package in packages:

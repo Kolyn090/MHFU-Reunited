@@ -6,7 +6,7 @@ import struct
 import tempfile
 import unittest
 import zipfile
-from tools.check_public_distribution import SOURCES, verify, EMPTY_INDEX
+from tools.check_public_distribution import QUEST_LANGUAGES, QUESTS, RESTORED, SOURCES, verify, EMPTY_INDEX
 
 
 PACKAGES = 'japanese-text', 'zh-text', 'tw-text', 'ja-r14-corrections', 'language-pictures'
@@ -51,9 +51,14 @@ class PublicDistributionTests(unittest.TestCase):
         self.words.write_text(json.dumps({'always': ['one'], 'words': ['two'], 'exceptions': ['twofold']}))
         (self.words.parent / 'nameFingerprints.json').write_text(json.dumps({'always': [1], 'words': []}))
         self.add_library(library())
-        for name in 'SaveEditor', 'cheats':
+        (self.root / 'ui/src/restored-content').mkdir()
+        for name in RESTORED:
+            (self.root / 'ui/src/restored-content' / name).write_text('ordinary')
+        self.package = b'the quest package'
+        self.restored(lambda data: None)
+        for name in 'SaveEditor', 'cheats', 'restored':
             (self.web / f'assets/{name}-test.js').write_text('ordinary')
-        self.code = '"./SaveEditor-test.js" "./cheats-test.js" "./cheat-library-test.zip" ' + ' '.join(f'"./{name}-test.zip"' for name in PACKAGES)
+        self.code = '"./SaveEditor-test.js" "./cheats-test.js" "./restored-test.js" "./cheat-library-test.zip" ' + ' '.join(f'"./{name}-test.zip"' for name in PACKAGES)
         (self.web / 'assets/index-test.js').write_text(self.code)
         (self.web / 'index.html').write_text('<script src="./assets/index-test.js"></script>')
 
@@ -67,6 +72,43 @@ class PublicDistributionTests(unittest.TestCase):
             'name': 'libmhfu_cheats.dylib', 'size': len(data), 'sha256': sha(data), 'package_sha256': sha(memory.getvalue())}}))
         for path in self.root / 'patches/cheat-library.zip', self.web / 'assets/cheat-library-test.zip':
             path.write_bytes(memory.getvalue())
+
+    def restored(self, change):
+        texts = {language: ['text'] * 6 for language in QUEST_LANGUAGES}
+        data = dict(schema=1, note='', package=dict(size=len(self.package), sha256=hashlib.sha256(self.package).hexdigest()), texts=[], rewards={}, files={}, programs={}, cheats={},
+                    quests={n: dict(sha256=hashlib.sha256(n.encode()).hexdigest(), size=len(n), pointers=[4], texts=texts) for n in QUESTS},
+                    steps={'content': [dict(vaddr='0x1000038e8', expect='00', replace='01')]}, edits={'content': {'ja': [dict(id='a', at=0, expect='00', replace='01')]}})
+        change(data)
+        (self.root / 'patches/restored.json').write_text(json.dumps(data))
+
+    def test_quest_files_rejected(self):
+        """Neither the package nor one of its quests, under any name, nor quest data inside the list of changes."""
+        for path in self.root / 'ui/src/picture.bin', self.root / 'mhfu_patch/other.bin':
+            for data in self.package, b'60001':
+                path.write_bytes(data)
+                self.refused('a file of the quest package')
+                path.unlink()
+        for change, message in ((lambda d: d.update(missions={}), 'unapproved part'), (lambda d: d['package'].update(url=''), 'unapproved part'),
+                                (lambda d: d['quests'].pop('60001'), 'ten quests'), (lambda d: d['quests']['60001'].update(data='00'), 'quest data'),
+                                (lambda d: d['quests']['60001']['texts'].update(ja=['text'] * 6), 'quest data'), (lambda d: d['quests']['60001'].update(pointers=[1 << 20]), 'quest data'),
+                                (lambda d: d['steps']['content'][0].update(replace='00' * 1025), 'amount'), (lambda d: d['steps'].update(content=d['steps']['content'] * 4097), 'amount'),
+                                (lambda d: d['edits']['content']['ja'][0].update(replace='00' * 65), 'amount'), (lambda d: d.update(note='https://example.invalid'), 'network address'),
+                                (lambda d: d.update(note='MHnet'), 'private content')):
+            self.restored(change)
+            self.refused(message)
+        self.restored(lambda d: None)
+        verify(self.root)
+
+    def test_other_restored_source_rejected(self):
+        folder = self.root / 'ui/src/restored-content'
+        (folder / 'other.ts').write_text('ordinary')
+        self.refused('Restored Content source')
+        (folder / 'other.ts').unlink()
+        for text, message in (('import "../lib/mhnet"', 'private content'), ('fetch("x")', 'network address')):
+            (folder / 'restored.ts').write_text(text)
+            self.refused(message)
+        (folder / 'restored.ts').unlink()
+        self.refused('Restored Content source')
 
     def refused(self, message):
         with self.assertRaisesRegex(ValueError, message):
@@ -124,17 +166,17 @@ class PublicDistributionTests(unittest.TestCase):
     def test_later_parts(self):
         path = self.web / 'assets/cheats-test.js'
         (self.web / 'assets/cheats-old.js').write_text('ordinary')
-        self.refused('exactly the parts')
+        self.refused('exactly the later parts')
         (self.web / 'assets/cheats-old.js').unlink()
         path.unlink()
-        self.refused('exactly the parts')
+        self.refused('exactly the later parts')
         path.write_text('ordinary')
         (self.web / 'index.html').write_text('<script src="./assets/index-test.js"></script><link href="./assets/cheats-test.js">')
         self.refused('on demand')
 
     def test_empty_package_and_resolved_distribution(self):
         self.assertEqual(verify(self.root), {'package_index': 'empty', 'runtime_files': 0, 'resolved_assets': 1, 'language_packages': 5,
-                                             'cheat_library': 'reviewed', 'later_parts': 2})
+                                             'cheat_library': 'reviewed', 'later_parts': 3})
 
     def test_nonempty_index_rejected(self):
         self.index.write_text(json.dumps({**EMPTY_INDEX, 'package_sha256': '0' * 64}))
