@@ -31,6 +31,12 @@ const encoder = new TextEncoder()
 function requireValue(ok: unknown, message: string): asserts ok { if (!ok) throw new PatchError('Restored Content: ' + message) }
 const choiceOf = (languages: readonly Language[]) => LANGUAGES.map(l => l.id).filter(id => languages.includes(id)).join('+') || 'none'
 
+/** For the names in the Save Editor: the restored texts of one kind of file, and the SHA-256 of an original text file and of its restored form. */
+export const restoredTexts = (family: string, language: string): [section: number, id: number, text: string][] =>
+  DATA.texts.flatMap(([f, section, id, texts]) => f === family && language in texts ? [[section, id, texts[language]] as [number, number, string]] : [])
+export const knownTexts = (path: string): string[] =>
+  (DATA.files[path] ?? []).flatMap(p => [p.before, p.content?.[1], p.quests?.[1]].filter(sha => typeof sha === 'string'))
+
 /** A text file with other texts at some places. Everything else keeps its bytes. */
 export function changeTexts(file: Uint8Array, changes: Map<number, Map<number, string>>): Uint8Array {
   const count = u32(file, 0), parts: Uint8Array[] = [], offsets: number[] = []

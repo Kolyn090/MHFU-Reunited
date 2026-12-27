@@ -5,7 +5,7 @@ import {
 import { CARRY_LIMITS } from './carryLimits.ts'
 import { formatPlaytime } from './model.ts'
 import { MONSTERS, MONSTER_LIMIT, NORMAL_SIZE } from './monsters.ts'
-import { nameError, type NameWords } from './nameRules.ts'
+import { nameError, nameProblem, type NameProblem, type NameWords } from './nameRules.ts'
 import { namePlaces } from './rename.ts'
 
 /**
@@ -37,6 +37,8 @@ export type Drafts = ReadonlyMap<EditKey, string>
 
 interface Target { slot: number; id: Exclude<EditId, 'name'>; field: Field; base: number; index: number; position?: number; itemId?: number; min: number; max: number }
 
+export type Problem = { kind: 'number' | 'time'; min: number; max: number } | { kind: NameProblem }
+
 export interface Change {
   key: EditKey
   slot: number
@@ -48,6 +50,8 @@ export interface Change {
   /** The new value, or null if the entered text is not valid. */
   value: number | string | null
   error: string
+  /** The same as `error`, for a page in any language. */
+  problem: Problem | null
   /** Follows from another change. It can not be edited or reverted alone. */
   automatic?: true
 }
@@ -66,7 +70,7 @@ function occupiedSlot(body: Uint8Array, key: EditKey): number {
   return slot
 }
 
-const isSize = (id: string): id is SizeId => id === 'monstersLargest' || id === 'monstersSmallest'
+export const isSize = (id: string): id is SizeId => id === 'monstersLargest' || id === 'monstersSmallest'
 const isName = (key: EditKey): boolean => /^\d+\/name$/.test(key)
 
 function locate(body: Uint8Array, key: EditKey): Target {
@@ -109,7 +113,8 @@ function readChange(body: Uint8Array, key: EditKey, text: string, words: NameWor
     const slot = occupiedSlot(body, key)
     const original = readText(body, findField(SLOT_FIELDS, 'name'), slotOffset(slot))
     const error = text === original ? '' : nameError(text, words)
-    return { key, slot, id: 'name', original, value: error ? null : text, error }
+    const kind = text === original ? null : nameProblem(text, words)
+    return { key, slot, id: 'name', original, value: error ? null : text, error, problem: kind && { kind } }
   }
   const { slot, id, field, base, index, position, itemId, min, max } = locate(body, key)
   if (isSize(id)) throw new Error(`${key} can not be edited`)
@@ -118,7 +123,7 @@ function readChange(body: Uint8Array, key: EditKey, text: string, words: NameWor
   const valid = parsed !== null && ((parsed >= min && parsed <= max) || parsed === original)
   const form = id === 'playtime' ? 'Use hours:minutes:seconds, from' : 'Use a whole number from'
   const error = valid ? '' : `${form} ${formatValue(id, min)} to ${formatValue(id, max)}.`
-  return { key, slot, id, position, itemId, original, value: valid ? parsed : null, error }
+  return { key, slot, id, position, itemId, original, value: valid ? parsed : null, error, problem: valid ? null : { kind: id === 'playtime' ? 'time' : 'number', min, max } }
 }
 
 /**
@@ -134,7 +139,7 @@ function sizeChanges(body: Uint8Array, changes: readonly Change[]): Change[] {
     if (read('monstersSlain') > 0 || read('monstersCaptured') > 0) continue
     for (const id of ['monstersLargest', 'monstersSmallest'] as const) {
       const key = monsterKey(slot, id, monster)
-      if (read(id) === 0) added.set(key, { key, slot, id, position: monster, original: 0, value: NORMAL_SIZE, error: '', automatic: true })
+      if (read(id) === 0) added.set(key, { key, slot, id, position: monster, original: 0, value: NORMAL_SIZE, error: '', problem: null, automatic: true })
     }
   }
   return [...added.values()]

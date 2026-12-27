@@ -2,15 +2,16 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import shutil
 import struct
 import tempfile
 import unittest
 import zipfile
-from tools.check_public_distribution import QUEST_LANGUAGES, QUESTS, RESTORED, SOURCES, verify, EMPTY_INDEX
+from tools.check_public_distribution import CATALOGS, I18N, QUEST_LANGUAGES, QUESTS, RESTORED, SOURCES, TEXT_KEYS, verify, EMPTY_INDEX
 
 
 PACKAGES = 'japanese-text', 'zh-text', 'tw-text', 'ja-r14-corrections', 'language-pictures'
-
+ROOT = Path(__file__).resolve().parents[1]
 OWN, SYSTEM = '@rpath/libmhfu_cheats.dylib', '/usr/lib/libSystem.B.dylib'
 
 
@@ -50,6 +51,15 @@ class PublicDistributionTests(unittest.TestCase):
         self.words = self.root / 'ui/src/cheat-territory/save/nameWords.json'
         self.words.write_text(json.dumps({'always': ['one'], 'words': ['two'], 'exceptions': ['twofold']}))
         (self.words.parent / 'nameFingerprints.json').write_text(json.dumps({'always': [1], 'words': []}))
+        for name in I18N:
+            path = self.root / 'ui/src/i18n' / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_text('ordinary')
+        # The real texts, because the check knows them by name.
+        for folder in TEXT_KEYS:
+            for name in CATALOGS:
+                shutil.copyfile(ROOT / folder / name, self.root / folder / name)
+        (self.root / 'ui/src/cheat-territory/save/names.en.json').write_text('{}')
         self.add_library(library())
         (self.root / 'ui/src/restored-content').mkdir()
         for name in RESTORED:
@@ -109,6 +119,35 @@ class PublicDistributionTests(unittest.TestCase):
             self.refused(message)
         (folder / 'restored.ts').unlink()
         self.refused('Restored Content source')
+
+    def test_other_website_text_rejected(self):
+        for folder in TEXT_KEYS:
+            for name in 'de.ts', 'ja.ts', 'zh-Hant.ts':
+                path = self.root / folder / name
+                usual = path.read_text()
+                row = next(line for line in usual.splitlines() if line.startswith("  '"))
+                start = row[:row.index('"') + 1]
+                for text in ('MHnet', 'Hall Chat', 'Hallen-Chat', 'Tchat du hall', 'Chat de la sala', '集会所チャット', '集会所聊天', '集會所聊天', '在线集会所', 'オンライン集会所',
+                             '服务器', 'サーバー', 'https://example.invalid', 'x' * 481, ' '):
+                    path.write_text(usual.replace(row, start + text + '",'))
+                    self.refused('unapproved text: ')
+                for changed in usual.replace(row + '\n', ''), usual.replace(row, row + "\n  'hall.title': \"Hall\","), usual.replace(row, row + "\n  other: 'text',"):
+                    path.write_text(changed)
+                    self.refused('unapproved or missing texts')
+                path.write_text(usual)
+        verify(self.root)
+
+    def test_other_language_files_rejected(self):
+        extra = self.root / 'ui/src/i18n/ko.ts'
+        extra.write_text('ordinary')
+        self.refused('website language source')
+        extra.unlink()
+        names = self.root / 'ui/src/names.de.json'
+        names.write_text('{}')
+        self.refused('game names in another language')
+        names.unlink()
+        (self.root / 'ui/src/cheat-territory/save/texts/en.ts').rename(self.root / 'ui/src/cheat-territory/save/texts/ko.ts')
+        self.refused('unapproved or missing')
 
     def refused(self, message):
         with self.assertRaisesRegex(ValueError, message):

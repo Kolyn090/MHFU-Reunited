@@ -142,6 +142,8 @@ function buildPicture(original: Uint8Array): Uint8Array {
   return change.map((v, i) => v ^ original[i])
 }
 
+export const JAPANESE_TEXT_SHA256 = data.text_sha256
+
 export function japaneseManifest(profileId: string): PatchManifest {
   const manifest: PatchManifest = structuredClone(MANIFEST), japanese = data.profiles.find(p => p.id === profileId)
   const profile = manifest.profiles?.find(p => p.id === profileId), ledger = manifest.executable_storage

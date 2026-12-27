@@ -97,17 +97,26 @@ export function isProhibited(name: string, words: NameWords): boolean {
   return found(simplify(name), false) || found(simplify(name, SIGNS), true)
 }
 
-const MESSAGES: Record<Exclude<NameStatus, 'ok'>, string> = {
+export type NameProblem = 'empty' | 'characters' | 'long' | 'blank' | 'rules' | 'word'
+const PROBLEMS: Record<Exclude<NameStatus, 'ok'>, NameProblem> = { empty: 'empty', unsupported: 'characters', too_long: 'long', blank: 'blank' }
+const MESSAGES: Record<NameProblem, string> = {
   empty: 'Enter a name.',
-  unsupported: 'One of these characters is not supported. Use Latin letters without accents, Japanese or Chinese.',
-  too_long: `Use at most ${NAME_LENGTH} characters.`,
+  characters: 'One of these characters is not supported. Use Latin letters without accents, Japanese or Chinese.',
+  long: `Use at most ${NAME_LENGTH} characters.`,
   blank: 'A name needs more than spaces.',
+  rules: 'The name rules are not available, so names can not be changed.',
+  word: 'This name contains a word that is not allowed.',
 }
 
-/** Returns why a new name is refused, or an empty text. Without the words every name is refused. */
-export function nameError(name: string, words: NameWords | null): string {
+/** Why a new name is refused, or null. Without the words every name is refused. */
+export function nameProblem(name: string, words: NameWords | null): NameProblem | null {
   const status = checkCharacters(name)
-  if (status !== 'ok') return MESSAGES[status]
-  if (!words) return 'The name rules are not available, so names can not be changed.'
-  return isProhibited(name, words) ? 'This name contains a word that is not allowed.' : ''
+  if (status !== 'ok') return PROBLEMS[status]
+  if (!words) return 'rules'
+  return isProhibited(name, words) ? 'word' : null
+}
+/** The same as an English text, which is empty for an accepted name. */
+export function nameError(name: string, words: NameWords | null): string {
+  const problem = nameProblem(name, words)
+  return problem ? MESSAGES[problem] : ''
 }

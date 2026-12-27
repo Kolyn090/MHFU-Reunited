@@ -351,6 +351,8 @@ export async function patchIpa(
     manifest.slice.intermediate_sha256.includes(sourceSha) ||
     resultShas.has(sourceSha)
   if (!known) {
+    // The program of an encrypted IPA is never a known one. Say what is wrong with it.
+    if (arm.encrypted) throw new PatchError('encrypted executable')
     throw new PatchError(
       'unknown binary (sha ' +
         sourceSha.slice(0, 16) +

@@ -13,9 +13,14 @@ EMPTY_INDEX = {'schema': 1, 'package_sha256': None, 'profiles': [], 'version': N
 
 # The page parts that are loaded later, the sources of Cheat Territory, and its one reviewed library.
 CHUNKS = 'SaveEditor', 'cheats', 'restored'
-SOURCES = {'CheatTerritory.tsx', 'cheats.ts', 'options.ts',
-           *('save/' + name for name in ('SaveEditor.tsx', 'carryLimits.ts', 'codec.ts', 'constants.ts', 'edit.ts', 'fieldMap.ts', 'gameLayer.ts', 'index.ts',
-                                         'model.ts', 'monsters.ts', 'nameFingerprints.json', 'nameRules.ts', 'names.en.json', 'names.ts', 'nameWords.json', 'read.ts', 'rename.ts', 'write.ts'))}
+CATALOGS = {code + '.ts' for code in ('en', 'de', 'fr', 'es', 'it', 'ja', 'zh-Hans', 'zh-Hant')}
+SOURCES = {'CheatTerritory.tsx', 'cheats.ts', 'options.ts', *('save/texts/' + name for name in CATALOGS | {'index.ts'}),
+           *('save/' + name for name in ('Editor.tsx', 'SaveEditor.tsx', 'carryLimits.ts', 'codec.ts', 'constants.ts', 'edit.ts', 'fieldMap.ts', 'gameLayer.ts', 'gameNames.ts', 'index.ts',
+                                         'model.ts', 'monsters.ts', 'nameFingerprints.json', 'nameRules.ts', 'names.en.json', 'names.ts', 'nameWords.json', 'read.ts', 'rename.ts', 'useGameNames.ts', 'write.ts'))}
+# The languages of the website: the sources, the reviewed names of all texts, and the longest text.
+I18N = CATALOGS | {'errors.ts', 'language.ts', 'progress.ts', 'site.tsx', 'text.ts'}
+TEXT_KEYS = {'ui/src/i18n': 'ac276a596aaefa9fe33270cb19bce03423a4b6c5fb36d1c31a3174aeb0a98bc7', 'ui/src/cheat-territory/save/texts': '7abc0dd03937aee9288bba6815b9ea02ee6f0ce882fc3f9010a12039d7e8ae3a'}
+TEXT_LIMIT = 480
 PATCHES = {'cheat-library.zip', 'cheats.json', 'chinese-programs.json', 'chinese-resources.json', 'ja-r14-corrections.zip', 'japanese-text.zip', 'japanese.json',
            'language-pictures.zip', 'index.json', 'mhfu-ios.json', 'mhnet-package-index.json', 'restored.json', 'tw-text.zip', 'zh-text.zip'}
 # Restored Content: its sources, and the form of its data. The quest package and every quest file stay with the player.
@@ -25,6 +30,8 @@ QUEST_LANGUAGES = {'en', 'fr', 'de', 'it', 'es', 'zh', 'tw'}
 CHEATS = {'damage-multiplier', 'damage-display'}
 # Nothing of multiplayer, of another tool or of a private folder may be in Cheat Territory.
 PRIVATE = re.compile(rb'mhnet|hall.?chat|lobi|ppsspp|aemu|ad.?hoc|packet|(?<!ob)server|(?<!un)relay|probe|multiplayer/|/Users/|/private/|\.\./\.\./\.\./\.\./|game_words|name_words|build_moderation|hunter_name|virtual:', re.I)
+# The same in the languages of the website.
+FOREIGN = re.compile(r'mhnet|hall.?chat|hallen.?chat|chat (?:de la|della) sala|tchat|versammlungshalle|(?:オンライン|在线|線上)集[会會]所|チャット|聊天|サーバ|中継|服务器|伺服器|中继|中繼|serveur|servidor|ppsspp|https?:|/Users/', re.I)
 # Research notes name places of the game program. The reviewed list of changes in cheats.json has to, and so has the one in restored.json.
 ADDRESS = re.compile(rb'0x100[0-9a-f]{6}\b', re.I)
 NETWORK = re.compile(rb'\0_(?:socket|connect|bind|listen|accept|send(?:to|msg)?|recv(?:from|msg)?|getaddrinfo|gethostby\w+|nw_\w+|CFSocket\w*|CFStream\w*|CFHTTP\w*|CFURL\w*|'
@@ -56,6 +63,27 @@ def name_rules(folder):
         raise ValueError('the words for hunter names are incomplete')
     if re.search(r'\bimport\b|\bfetch\b|https?:', (folder / 'save/nameRules.ts').read_text()):
         raise ValueError('the rules for hunter names depend on something else')
+
+
+def website_languages(root):
+    """Exactly the reviewed texts by name, the same in every language, short, and without anything about multiplayer. Names of the game exist in English only."""
+    folder = root / 'ui/src/i18n'
+    if {p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.name != '.DS_Store'} != I18N or any(p.is_symlink() for p in folder.rglob('*')):
+        raise ValueError('unapproved or missing website language source')
+    if [p.name for p in (root / 'ui/src').rglob('names*.json')] != ['names.en.json']:
+        raise ValueError('a list of game names in another language')
+    for path, digest in TEXT_KEYS.items():
+        if not CATALOGS <= {p.name for p in (root / path).iterdir()}:
+            raise ValueError('unapproved or missing texts: ' + path)
+        for name in sorted(CATALOGS):
+            source = (root / path / name).read_text()
+            rows = re.findall(r"^  '([\w.]+)': (\".*\"),$", source, re.M)
+            if len(rows) != source.count('\n  ') or hashlib.sha256('\n'.join(key for key, _ in rows).encode()).hexdigest() != digest:
+                raise ValueError('unapproved or missing texts: %s/%s' % (path, name))
+            for key, text in rows:
+                text = json.loads(text)
+                if not text.strip() or len(text) > TEXT_LIMIT or FOREIGN.search(text):
+                    raise ValueError('unapproved text: %s/%s, %s' % (path, name, key))
 
 
 def linked_libraries(data):
@@ -145,6 +173,7 @@ def verify(root):
     if package_dir.is_symlink() or (package_dir.exists() and any(package_dir.rglob('*'))):
         raise ValueError('runtime package directory must be absent or empty')
     restored_content(root)
+    website_languages(root)
     web = root / 'mhfu_patch/web'
     paths = [path for path in web.rglob('*') if path.is_file() or path.is_symlink()]
     packages = []

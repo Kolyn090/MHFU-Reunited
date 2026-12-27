@@ -4,8 +4,9 @@ import {
 } from './index.ts'
 
 /** Parts in the order that the save uses: weapon, legs, head, chest, arms, waist. */
-export const PARTS = ['Weapon', 'Legs', 'Head', 'Chest', 'Arms', 'Waist'] as const
-export const EQUIPMENT_TYPES = ['Legs', 'Head', 'Chest', 'Arms', 'Waist', 'Blademaster', 'Gunner'] as const
+export const PARTS = ['weapon', 'legs', 'head', 'chest', 'arms', 'waist'] as const
+/** The kinds of equipment, by the number in the save. */
+export const EQUIPMENT_TYPES = ['part.legs', 'part.head', 'part.chest', 'part.arms', 'part.waist', 'type.blademaster', 'type.gunner'] as const
 
 export interface ItemEntry { position: number; id: number; quantity: number }
 export interface EquipmentEntry { position: number; type: number; id: number }
@@ -129,14 +130,13 @@ export async function loadSave(file: Blob): Promise<Uint8Array> {
 export const readHunters = (body: Uint8Array): (Hunter | null)[] =>
   Array.from({ length: SLOT_COUNT }, (_, index) => readHunter(body, index))
 
-const MESSAGES: Record<string, string> = {
-  wrong_size: 'This is not an iOS savedata.dat. The file has a different size.',
-  wrong_encryption: 'This is not an iOS savedata.dat, or the file is damaged.',
-  wrong_checksum: 'The checksum of this save is wrong. The file is damaged, so its contents are not shown.',
-  no_crypto: 'This page needs HTTPS or localhost to read a save.',
-}
-export const errorMessage = (error: unknown): string =>
-  (error instanceof SaveError && MESSAGES[error.code]) || 'The file could not be read.'
+export type SaveProblem = 'size' | 'encryption' | 'checksum' | 'https' | 'other'
+const PROBLEMS: Readonly<Record<string, SaveProblem>> = { wrong_size: 'size', wrong_encryption: 'encryption', wrong_checksum: 'checksum', no_crypto: 'https' }
+/** Why a file could not be opened. */
+export const saveProblem = (error: unknown): SaveProblem => (error instanceof SaveError && PROBLEMS[error.code]) || 'other'
+
+/** The game stores 100 times the friendship level of a Guild Card. It shows only the whole part. */
+export const friendshipLevel = (unity: number): number => Math.floor(unity / 100)
 
 /** Hours, minutes and seconds. */
 export function formatPlaytime(seconds: number): string {

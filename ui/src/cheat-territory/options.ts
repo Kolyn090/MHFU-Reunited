@@ -1,7 +1,7 @@
-/** The cheats that can be chosen. Both are off until the player chooses them, and both work only in offline quests. */
+/** The cheats that can be chosen. Both are off until the player chooses them, and both work only in offline quests. `label` and `note` name texts of the page. */
 export const CHEATS = [
-  { id: 'damage-multiplier', label: 'Damage Multiplier', note: 'Multiplies the damage of your own attacks by up to 16.' },
-  { id: 'damage-display', label: 'Damage Display', note: 'Shows the damage of your own attacks as numbers on the screen.' },
+  { id: 'damage-multiplier', label: 'cheats.multiplier', note: 'cheats.multiplier.note' },
+  { id: 'damage-display', label: 'cheats.display', note: 'cheats.display.note' },
 ] as const
 export type Cheat = (typeof CHEATS)[number]['id']
 export const CHEAT_PROFILES: string[] = ['ipad-air-m2', 'iphone12-14']

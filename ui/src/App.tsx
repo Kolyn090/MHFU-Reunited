@@ -10,49 +10,44 @@ import { ADDITIONS, MANIFEST } from "@/lib/manifest";
 
 type Phase = "idle" | "patching" | "done" | "error";
 
-const PHASES: Record<string, string> = {
-  inspect: "Inspecting",
-  read: "Reading binary",
-  verify: "Verifying",
-  steps: "Applying patches",
-  plist: "Updating Info.plist",
-  write: "Writing IPA",
-  done: "Done",
-};
-
-const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
-
 import { MHNET_PROFILES, prepareMhnet } from "@/lib/mhnet";
 import { JAPANESE_PROFILES } from "@/lib/japanese";
 import { LANGUAGES, prepareLanguages, type Language } from "@/lib/languages";
 import { QUEST_PACKAGE, readQuestPackage } from "@/restored-content/questPackage";
 import { CheatTerritory } from "@/cheat-territory/CheatTerritory";
 import { CHEATS, CHEAT_PROFILES, type Cheat } from "@/cheat-territory/options";
+import { explain } from "@/i18n/errors";
+import { progressMessage } from "@/i18n/progress";
+import { LanguageMenu, LanguageStatus, useSite } from "@/i18n/site";
+import type { Message, TextKey } from "@/i18n/text";
 
 const PROFILES = MANIFEST.profiles ?? [];
 const DEFAULT_PROFILE =
   PROFILES.find((profile) => profile.default) ?? PROFILES[0];
 
-type QuestFile = { name: string; bytes?: Uint8Array; error?: string };
+type QuestFile = { name: string; bytes?: Uint8Array; error?: TextKey };
 
 function App() {
+  const { language, t, number } = useSite();
+  const mb = (n: number) => `${number(n / 1e6, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })} MB`;
+  // Kept as choices, not as finished sentences, so that they follow the website language.
   const [file, setFile] = useState<File | null>(null);
   const [enableMhnet, setEnableMhnet] = useState(false);
   const [languages, setLanguages] = useState<Language[]>([]);
   const [cheats, setCheats] = useState<Cheat[]>([]);
   const [cheatsOpened, setCheatsOpened] = useState(0);
   const cheatsRef = useRef<HTMLHeadingElement>(null);
-  const [outCheats, setOutCheats] = useState("");
+  const [outCheats, setOutCheats] = useState<Cheat[]>([]);
   const [restored, setRestored] = useState(true);
   const [quests, setQuests] = useState<QuestFile | null>(null);
-  const [outRestored, setOutRestored] = useState("");
+  const [outRestored, setOutRestored] = useState<TextKey | null>(null);
   const questRef = useRef<HTMLInputElement>(null);
   const [profileId, setProfileId] = useState(DEFAULT_PROFILE?.id ?? "");
   const [outProfile, setOutProfile] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
   const [pct, setPct] = useState(0);
-  const [detail, setDetail] = useState("");
-  const [error, setError] = useState("");
+  const [detail, setDetail] = useState<Message | null>(null);
+  const [error, setError] = useState<ReturnType<typeof explain> | null>(null);
   const [outName, setOutName] = useState("");
   const [outSize, setOutSize] = useState(0);
   const [downloadUrl, setDownloadUrl] = useState("");
@@ -72,8 +67,8 @@ function App() {
     clearUrl();
     setPhase("idle");
     setPct(0);
-    setDetail("");
-    setError("");
+    setDetail(null);
+    setError(null);
     setOutName("");
     setOutSize(0);
     setOutProfile("");
@@ -91,11 +86,9 @@ function App() {
     try {
       finish({ name: chosen.name, bytes: await readQuestPackage(chosen) });
     } catch (err) {
-      finish({ name: chosen.name, error: err instanceof Error ? err.message : String(err) });
+      finish({ name: chosen.name, error: err instanceof Error && /quest package/.test(err.message) ? "quests.refused" : "error.read" });
     }
   }, []);
-
-  const cheatLabels = CHEATS.filter(({ id }) => cheats.includes(id)).map(({ label }) => label).join(", ");
 
   // Only Cheat Territory opens this section. It stays open until the page is reloaded.
   const openCheats = useCallback(() => setCheatsOpened((times) => times + 1), []);
@@ -110,8 +103,8 @@ function App() {
     clearUrl();
     setPhase("patching");
     setPct(0);
-    setDetail("Reading IPA…");
-    setError("");
+    setDetail({ key: "progress.start" });
+    setError(null);
     try {
       const source: RandomAccess = {
         size: file.size,
@@ -124,7 +117,7 @@ function App() {
         ? await prepareMhnet(profileId)
         : languages.length
           ? await prepareLanguages(source, profileId, languages, (done, total) =>
-              setDetail(`Preparing languages · ${done}/${total} files`))
+              setDetail({ key: "progress.languages", values: { done, total } }))
           : null;
       const ordinary = {
         manifest: integration?.manifest ?? MANIFEST,
@@ -134,7 +127,7 @@ function App() {
       const questBytes = quests?.bytes ?? null;
       const complete = extra
         ? await extra.prepareRestored(source, ordinary, profileId, languages, questBytes, (done, total) =>
-            setDetail(`Preparing Restored Content · ${done}/${total} files`))
+            setDetail({ key: "progress.restored", values: { done, total } }))
         : ordinary;
       const { manifest, additions } = cheats.length
         ? await (await import("@/cheat-territory/cheats")).prepareCheats(complete, profileId, languages, cheats,
@@ -151,8 +144,7 @@ function App() {
           additions,
           onEvent: (event) => {
             setPct(event.pct);
-            const label = PHASES[event.phase] ?? event.phase;
-            setDetail(event.detail ? `${label} · ${event.detail}` : label);
+            setDetail(progressMessage(event));
           },
         },
       );
@@ -163,25 +155,28 @@ function App() {
       setOutName(result.outName);
       setOutSize(result.size);
       setOutProfile(result.profileLabel ?? "");
-      setOutCheats(cheatLabels);
-      setOutRestored(extra ? `Restored Content: ${questBytes ? "with" : "without"} the collaboration quests` : "");
+      setOutCheats(cheats);
+      setOutRestored(extra ? (questBytes ? "done.restored.with" : "done.restored.without") : null);
       setPct(100);
-      setDetail("");
+      setDetail(null);
       setPhase("done");
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(explain(e));
       setPhase("error");
     }
-  }, [file, phase, clearUrl, profileId, enableMhnet, languages, cheats, cheatLabels, restored, quests]);
+  }, [file, phase, clearUrl, profileId, enableMhnet, languages, cheats, restored, quests]);
 
   const busy = phase === "patching";
+  const [creditBefore, creditAfter] = t("page.credit").split("{link}");
 
   return (
     <main className="guild-shell">
       <header className="guild-header">
+        <LanguageMenu />
         <h1>MHFU REUNITED</h1>
-        <p>Browser Patcher</p>
+        <p>{t("page.subtitle")}</p>
         <div className="guild-divider" aria-hidden="true"><span /></div>
+        <LanguageStatus />
       </header>
 
       <Card className="guild-panel">
@@ -191,31 +186,34 @@ function App() {
               <div className="guild-success-mark" aria-hidden="true">
                 <Check className="size-6" strokeWidth={2.5} />
               </div>
-              <h2>Patch complete</h2>
+              <h2>{t("done.title")}</h2>
               <p className="guild-output-name">{outName} · {mb(outSize)}</p>
               {outProfile && <p className="guild-muted">{outProfile}</p>}
-              {outRestored && <p className="guild-muted" data-testid="out-restored">{outRestored}</p>}
-              {outCheats && <p className="guild-muted">Cheats: {outCheats}</p>}
+              {outRestored && <p className="guild-muted" data-testid="out-restored">{t(outRestored)}</p>}
+              {outCheats.length > 0 && (
+                <p className="guild-muted">
+                  {t("done.cheats", { list: CHEATS.filter(({ id }) => outCheats.includes(id)).map(({ label }) => t(label)).join(/^(ja|zh)/.test(language) ? "、" : ", ") })}
+                </p>
+              )}
               <div className="guild-complete-actions">
                 <Button asChild className="guild-primary" data-testid="download-button">
                   <a href={downloadUrl} download={outName}>
                     <Download />
-                    Download IPA
+                    {t("done.download")}
                   </a>
                 </Button>
                 <Button className="guild-secondary" variant="ghost" onClick={reset}>
-                  Patch another
+                  {t("done.again")}
                 </Button>
               </div>
               <p className="guild-muted">
-                Install with AltStore, Sideloadly or TrollStore — the IPA gets
-                re-signed on install.
+                {t("done.install")}
               </p>
             </div>
           ) : (
             <>
               <section className="guild-section" aria-labelledby="ipa-label">
-                <h2 id="ipa-label">Original IPA</h2>
+                <h2 id="ipa-label">{t("ipa.title")}</h2>
                 <input
                   ref={inputRef}
                   data-testid="file-input"
@@ -223,10 +221,10 @@ function App() {
                   accept=".ipa,application/octet-stream"
                   className="sr-only"
                   tabIndex={-1}
-                  aria-label="Original IPA"
+                  aria-label={t("ipa.title")}
                   onChange={(event) => {
                     setFile(event.target.files?.[0] ?? null);
-                    setError("");
+                    setError(null);
                     if (phase === "error") setPhase("idle");
                   }}
                 />
@@ -239,7 +237,7 @@ function App() {
                     disabled={busy}
                   >
                     <Upload />
-                    Choose IPA
+                    {t("ipa.choose")}
                   </Button>
                   {file ? (
                     <div className="guild-file-details">
@@ -250,7 +248,7 @@ function App() {
                       {!busy && (
                         <button
                           type="button"
-                          aria-label="Remove file"
+                          aria-label={t("ipa.remove")}
                           className="guild-remove"
                           onClick={reset}
                         >
@@ -259,14 +257,14 @@ function App() {
                       )}
                     </div>
                   ) : (
-                    <span className="guild-muted">No file selected</span>
+                    <span className="guild-muted">{t("file.none")}</span>
                   )}
                 </div>
               </section>
 
               {PROFILES.length > 0 && (
                 <section className="guild-section" aria-labelledby="device-label">
-                  <h2 id="device-label">Device model</h2>
+                  <h2 id="device-label">{t("device.title")}</h2>
                   <div className="guild-profiles">
                     {PROFILES.map((profile) => {
                       const selected = profileId === profile.id;
@@ -283,7 +281,7 @@ function App() {
                             if (!MHNET_PROFILES.includes(profile.id)) setEnableMhnet(false);
                             if (!JAPANESE_PROFILES.includes(profile.id)) setLanguages([]);
                             if (!CHEAT_PROFILES.includes(profile.id)) setCheats([]);
-                            setError("");
+                            setError(null);
                           }}
                         >
                           <span>{profile.label}</span>
@@ -302,12 +300,12 @@ function App() {
 
               {JAPANESE_PROFILES.includes(profileId) && (
                 <section className="guild-section" aria-labelledby="languages-label">
-                  <h2 id="languages-label">Additional languages</h2>
+                  <h2 id="languages-label">{t("languages.title")}</h2>
                   <p className="guild-muted">
-                    Optional. English, French, German, Spanish and Italian are always included.
+                    {t("languages.note")}
                   </p>
                   <div>
-                    {LANGUAGES.map(({ id, label }) => (
+                    {LANGUAGES.map(({ id }) => (
                       <label className="guild-checkbox" key={id}>
                         <input
                           type="checkbox"
@@ -319,7 +317,7 @@ function App() {
                             setLanguages((old) => on ? [...old, id] : old.filter((l) => l !== id));
                           }}
                         />
-                        {label}
+                        {t(`languages.${id}`)}
                       </label>
                     ))}
                   </div>
@@ -328,7 +326,7 @@ function App() {
 
               {JAPANESE_PROFILES.includes(profileId) && (
                 <section className="guild-section" aria-labelledby="restored-label">
-                  <h2 id="restored-label">Restored Content</h2>
+                  <h2 id="restored-label">{t("restored.title")}</h2>
                   <label className="guild-checkbox">
                     <input
                       type="checkbox"
@@ -341,19 +339,17 @@ function App() {
                       }}
                     />
                     <span>
-                      Restore content from the Japanese version
+                      {t("restored.option")}
                       <span className="guild-muted guild-cheat-note">
-                        Optional. Adds equipment, materials, quest rewards and titles that the international version
-                        left out, and the Challenge Quests for offline play.
+                        {t("restored.note")}
                       </span>
                     </span>
                   </label>
                   {restored && (
                     <div className="guild-quest-package">
-                      <h3 id="quest-package-label">Japanese quest package (optional)</h3>
+                      <h3 id="quest-package-label">{t("quests.title")}</h3>
                       <p className="guild-muted">
-                        Adds ten collaboration quests. The file is not included and you do not need it for anything
-                        else. Only one version is supported: a ZIP file of {QUEST_PACKAGE.size.toLocaleString("en-US")} bytes.
+                        {t("quests.note", { size: QUEST_PACKAGE.size })}
                       </p>
                       <input
                         ref={questRef}
@@ -362,7 +358,7 @@ function App() {
                         accept=".zip,application/zip"
                         className="sr-only"
                         tabIndex={-1}
-                        aria-label="Japanese quest package"
+                        aria-label={t("quests.field")}
                         onChange={(event) => void chooseQuests(event.target.files?.[0])}
                       />
                       <div className="guild-file">
@@ -374,47 +370,45 @@ function App() {
                           disabled={busy}
                         >
                           <Upload />
-                          Choose ZIP
+                          {t("quests.choose")}
                         </Button>
                         {quests ? (
                           <div className="guild-file-details">
                             <div className="guild-file-text" aria-live="polite">
                               <span className="guild-filename" title={quests.name}>{quests.name}</span>
                               <span data-testid="quest-state" className={quests.error ? "guild-refused" : "guild-muted"}>
-                                {quests.error ? `${quests.error} Remove it or choose another file.` : quests.bytes ? "Accepted" : "Checking…"}
+                                {t(quests.error ?? (quests.bytes ? "quests.accepted" : "quests.checking"))}
                               </span>
                             </div>
                             {!busy && (
-                              <button type="button" aria-label="Remove quest package" className="guild-remove" onClick={() => setQuests(null)}>
+                              <button type="button" aria-label={t("quests.remove")} className="guild-remove" onClick={() => setQuests(null)}>
                                 <X className="size-4" />
                               </button>
                             )}
                           </div>
                         ) : (
-                          <span className="guild-muted">No file selected</span>
+                          <span className="guild-muted">{t("file.none")}</span>
                         )}
                       </div>
                       <details className="guild-muted">
-                        <summary>SHA-256 of the supported file</summary>
+                        <summary>{t("quests.sha")}</summary>
                         <code>{QUEST_PACKAGE.sha256}</code>
                       </details>
                     </div>
                   )}
                   <p className="guild-muted">
-                    Thank you to viciousShadow for preserving the Japanese event quests.
+                    {t("quests.thanks")}
                   </p>
                 </section>
               )}
 
               {cheatsOpened > 0 && (
                 <section className="guild-section" aria-labelledby="cheats-label">
-                  <h2 id="cheats-label" ref={cheatsRef} tabIndex={-1}>Cheats</h2>
+                  <h2 id="cheats-label" ref={cheatsRef} tabIndex={-1}>{t("cheats.title")}</h2>
                   {CHEAT_PROFILES.includes(profileId) ? (
                     <>
                       <p className="guild-muted">
-                        Experimental and optional. Damage Multiplier and Damage Display only take effect during offline
-                        gameplay. Enabling these features during online play has no effect. In the game, open Cheats in the
-                        START menu of the village or hall to turn them on.
+                        {t("cheats.note")}
                       </p>
                       <div>
                         {CHEATS.map(({ id, label, note }) => (
@@ -429,14 +423,14 @@ function App() {
                                 setCheats((old) => on ? [...old, id] : old.filter((c) => c !== id));
                               }}
                             />
-                            <span>{label}<span className="guild-muted guild-cheat-note">{note}</span></span>
+                            <span>{t(label)}<span className="guild-muted guild-cheat-note">{t(note)}</span></span>
                           </label>
                         ))}
                       </div>
                     </>
                   ) : (
                     <p data-testid="cheats-unavailable" className="guild-muted">
-                      Available for {PROFILES.filter(({ id }) => CHEAT_PROFILES.includes(id)).map(({ label }) => label).join(" and ")} only.
+                      {t("cheats.unavailable", { devices: new Intl.ListFormat(language).format(PROFILES.filter(({ id }) => CHEAT_PROFILES.includes(id)).map(({ label }) => label)) })}
                     </p>
                   )}
                 </section>
@@ -451,51 +445,55 @@ function App() {
                 {busy ? (
                   <>
                     <Loader2 className="guild-spinner" aria-hidden="true" />
-                    Patching
+                    {t("patch.busy")}
                   </>
                 ) : (
-                  "Patch"
+                  t("patch.start")
                 )}
               </Button>
 
               {busy && (
                 <div data-testid="progress" className="guild-progress">
-                  <Progress value={pct} aria-label="Patching progress" />
+                  <Progress value={pct} aria-label={t("patch.progress")} />
                   <div className="guild-progress-text" role="status">
-                    <span>{detail || "Working…"}</span>
+                    <span>{detail ? t(detail.key, detail.values) : t("progress.working")}</span>
                     <span className="tabular-nums">{Math.round(pct)}%</span>
                   </div>
                 </div>
               )}
 
-              {phase === "error" && (
+              {phase === "error" && error && (
                 <div data-testid="error" className="guild-error" role="alert">
                   <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-                  <span>{error}</span>
+                  <span>
+                    {t(error.message.key, error.message.values)}
+                    <span className="guild-error-detail">{t("error.details")}<code lang="en">{error.detail}</code></span>
+                  </span>
                 </div>
               )}
             </>
           )}
 
           <p className="guild-privacy">
-            Everything runs in this browser tab — your files are never uploaded.
-            The original files are not modified.
+            {t("page.privacy")}
           </p>
         </CardContent>
       </Card>
 
-      <CheatTerritory patched={phase === "done"} onGameCheats={openCheats} />
+      <CheatTerritory ipa={file} patched={phase === "done"} onGameCheats={openCheats} />
 
       <footer className="guild-footer">
-        <nav aria-label="Project links">
-          <a href="https://github.com/Kolyn090/MHFU-Reunited/wiki/Getting-Started" target="_blank" rel="noopener noreferrer">User Guide</a>
-          <a href="https://github.com/Kolyn090/MHFU-Reunited/wiki/Log-of-Changes" target="_blank" rel="noopener noreferrer">Log of Changes</a>
+        <nav aria-label={t("page.links")}>
+          <a href="https://github.com/Kolyn090/MHFU-Reunited/wiki/Getting-Started" target="_blank" rel="noopener noreferrer">{t("page.link.guide")}</a>
+          <a href="https://github.com/Kolyn090/MHFU-Reunited/wiki/Log-of-Changes" target="_blank" rel="noopener noreferrer">{t("page.link.log")}</a>
           <a href="https://github.com/Kolyn090/MHFU-Reunited" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href="https://github.com/Kolyn090/MHFU-Reunited/wiki/Credits-and-Acknowledgements" target="_blank" rel="noopener noreferrer">Credits</a>
+          <a href="https://github.com/Kolyn090/MHFU-Reunited/wiki/Credits-and-Acknowledgements" target="_blank" rel="noopener noreferrer">{t("page.link.credits")}</a>
         </nav>
-        <p>Original game by Capcom. Unofficial patcher based on <a href="https://github.com/Fairuzzzzz/FUPatch" target="_blank" rel="noopener noreferrer">Fairuzzzzz's FUPatch</a>.</p>
+        <p>
+          {creditBefore}<a href="https://github.com/Fairuzzzzz/FUPatch" target="_blank" rel="noopener noreferrer">Fairuzzzzz's FUPatch</a>{creditAfter}
+        </p>
       </footer>
-      <p className="guild-tagline">The hunt never ended.</p>
+      <p className="guild-tagline">{t("page.tagline")}</p>
     </main>
   );
 }

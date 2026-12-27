@@ -4,21 +4,25 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useSite } from "@/i18n/site";
 
 const SaveEditor = lazy(() => import("./save/SaveEditor"));
 
 // For discovery only: everyone who reads this file finds it. It protects nothing.
 const PASSWORD = "MHFU Reunited by Kolyn090";
-const OPTIONS = ["Game Cheats", "Save Editor"] as const;
+const OPTIONS = ["game", "editor"] as const;
 
 interface Props {
+  /** The IPA that is chosen in the patcher. The Save Editor may read game names from it. */
+  ipa: File | null;
   /** The patcher shows a finished IPA instead of its choices. */
   patched: boolean;
   /** Opens the Cheats section of the patcher. */
   onGameCheats: () => void;
 }
 
-export function CheatTerritory({ patched, onGameCheats }: Props) {
+export function CheatTerritory({ ipa, patched, onGameCheats }: Props) {
+  const { language, t } = useSite();
   const [open, setOpen] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
   const [text, setText] = useState("");
@@ -46,16 +50,16 @@ export function CheatTerritory({ patched, onGameCheats }: Props) {
         aria-controls="cheat-territory"
         onClick={() => setOpen(!open)}
       >
-        Do you want to patch the game with Cheats?
+        {t("territory.open")}
       </button>
       {/* Hidden, not removed, so that closing it never discards an opened save. */}
       <div id="cheat-territory" hidden={!open}>
         <Card className="guild-panel">
           <CardContent className="guild-content">
-            <h2 ref={title} tabIndex={-1} className="guild-cheat-title">Cheat Territory</h2>
+            <h2 ref={title} tabIndex={-1} className="guild-cheat-title">{t("territory.title")}</h2>
             {!unlocked ? (
               <form className="guild-section" onSubmit={submit}>
-                <label htmlFor="cheat-password" className="guild-cheat-label">Password</label>
+                <label htmlFor="cheat-password" className="guild-cheat-label">{t("territory.password")}</label>
                 <div className="guild-cheat-password">
                   <Input
                     ref={field}
@@ -71,16 +75,16 @@ export function CheatTerritory({ patched, onGameCheats }: Props) {
                     aria-describedby="cheat-hint"
                     onChange={(event) => { setText(event.target.value); setWrong(false); }}
                   />
-                  <Button type="submit" variant="outline" className="guild-secondary" data-testid="cheat-enter">Enter</Button>
+                  <Button type="submit" variant="outline" className="guild-secondary" data-testid="cheat-enter">{t("territory.enter")}</Button>
                 </div>
-                {wrong && <p role="alert" className="guild-cheat-wrong">That is not the password. Capital letters and spaces matter.</p>}
+                {wrong && <p role="alert" className="guild-cheat-wrong">{t("territory.wrong")}</p>}
                 <p id="cheat-hint" className="guild-muted">
-                  Need the password? Look around the MHFU Reunited Wiki. Curious hunters will find it.
+                  {t("territory.hint")}
                 </p>
               </form>
             ) : (
               <>
-                <div className="guild-profiles" role="group" aria-label="Cheat Territory options">
+                <div className="guild-profiles" role="group" aria-label={t("territory.options")}>
                   {OPTIONS.map((name) => (
                     <Button
                       key={name}
@@ -88,24 +92,22 @@ export function CheatTerritory({ patched, onGameCheats }: Props) {
                       variant="outline"
                       className="guild-profile"
                       aria-pressed={option === name}
-                      onClick={() => { setOption(name); if (name === "Save Editor") setEditorUsed(true); else onGameCheats(); }}
+                      onClick={() => { setOption(name); if (name === "editor") setEditorUsed(true); else onGameCheats(); }}
                     >
-                      {name}
+                      {t(`territory.${name}`)}
                     </Button>
                   ))}
                 </div>
-                <p className="guild-muted" hidden={option !== "Game Cheats"}>
-                  {patched
-                    ? "Press Patch another above. The Cheats section is then below the languages."
-                    : "The patcher above now has a Cheats section, below the languages."}
+                <p className="guild-muted" hidden={option !== "game"}>
+                  {t(patched ? "territory.where.done" : "territory.where")}
                 </p>
-                <div hidden={option !== "Save Editor"}>
+                <div hidden={option !== "editor"}>
                   <p className="guild-muted">
-                    Experimental. The Wiki explains how to back up and replace your save.
+                    {t("territory.editor.note")}
                   </p>
                   {editorUsed && (
-                    <Suspense fallback={<p role="status" className="guild-muted"><Loader2 className="guild-spinner inline size-4" aria-hidden="true" /> Loading</p>}>
-                      <SaveEditor />
+                    <Suspense fallback={<p role="status" className="guild-muted"><Loader2 className="guild-spinner inline size-4" aria-hidden="true" /> {t("territory.loading")}</p>}>
+                      <SaveEditor label={t("territory.editor")} language={language} ipa={ipa} />
                     </Suspense>
                   )}
                 </div>

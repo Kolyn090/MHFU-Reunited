@@ -69,7 +69,7 @@
   justify-content: center;
   gap: 20px;
 }
-.guild-header { text-align: center; }
+.guild-header { position: relative; text-align: center; }
 .guild-header h1 {
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(25px, 5.6vw, 38px);
@@ -103,6 +103,55 @@
   border: 1px solid var(--primary);
   transform: rotate(45deg);
 }
+.guild-language { position: absolute; top: 0; right: 0; z-index: 20; }
+/* On a phone the menu is above the title, not beside it. */
+@media (max-width: 639px) { .guild-header { padding-top: 22px; } .guild-language { top: -20px; } }
+.guild-language-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 48px;
+  min-height: 44px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.guild-language-button:is(:hover, [aria-expanded="true"]) { color: var(--foreground); }
+.guild-language-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 220px;
+  padding: 4px;
+  text-align: start;
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .45);
+}
+.guild-language-panel button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 5px;
+  color: var(--foreground);
+  font-size: 15px;
+  cursor: pointer;
+}
+.guild-language-panel button:is(:hover, :focus) { background: var(--accent); }
+.guild-language button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.guild-header .guild-language-panel p {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+}
+.guild-header :is(.guild-language-panel p, .guild-language-status) { color: var(--muted-foreground); font-size: 12px; letter-spacing: normal; line-height: 1.5; }
+.guild-header .guild-language-status { margin-top: 12px; text-wrap: balance; }
 .guild-panel[data-slot="card"] {
   background: var(--card);
   border: 1px solid var(--border);
@@ -120,6 +169,12 @@
   padding: 26px;
 }
 .guild-section { display: grid; gap: 10px; }
+/* Long words of some languages must not make the Save Editor wider than its card. */
+.guild-section > * { min-width: 0; }
+@media (max-width: 639px) {
+  #cheat-territory table :is(td, th) { hyphens: auto; padding-inline: 6px; }
+  #cheat-territory table th:first-child { hyphens: none; }
+}
 .guild-section h2 {
   font-size: 13px;
   line-height: 1.4;
@@ -260,6 +315,8 @@
 }
 .guild-error svg { margin-top: 2px; }
 .guild-error span { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.guild-error-detail { display: block; margin-top: 8px; font-size: 12px; }
+.guild-error-detail code { display: block; }
 .guild-privacy {
   padding-top: 15px;
   border-top: 1px solid var(--border);
@@ -286,6 +343,8 @@
 .guild-footer a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 .guild-footer a:hover { color: var(--foreground); }
 .guild-tagline { margin-top: -8px; text-align: center; font-family: Georgia, serif; font-style: italic; font-size: 14px; color: var(--primary); }
+/* Serif headings, slanted text and wide letter spacing do not suit Japanese and Chinese characters. */
+:is(:lang(ja), :lang(zh)) :is(.guild-complete h2, .guild-tagline, .guild-cheat-title) { font-family: inherit; font-style: normal; letter-spacing: normal; }
 .guild-cheat-link {
   align-self: center;
   min-height: 44px;
@@ -306,6 +365,7 @@
 .guild-cheat-wrong { color: var(--destructive-foreground); font-size: 13px; line-height: 1.5; }
 .guild-cheat-note { display: block; }
 .guild-quest-package { display: grid; gap: 8px; }
+.guild-names { display: grid; justify-items: start; gap: 8px; margin-bottom: 14px; }
 .guild-quest-package h3 { font-size: 13px; font-weight: 600; }
 .guild-quest-package code { overflow-wrap: anywhere; }
 .guild-refused { font-size: 13px; color: var(--destructive-foreground); }

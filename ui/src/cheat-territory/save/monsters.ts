@@ -19,9 +19,10 @@ const OTHER_LARGE = [2, 7, 36, 50, 55, 58, 71, 72, 76, 79, 80, 88]
 /** The game has no name for these. They are never changed. */
 const LOCKED = new Set([0, 10, 18, 29, 32, 74])
 /** The game uses one name for all forms of these monsters, so the page has to tell them apart. */
-const FORMS: Readonly<Record<number, string>> = {
-  2: 'Black', 36: 'Crimson', 71: 'White', 40: 'first form', 78: 'second form', 53: 'first form', 89: 'second form', 54: 'first form', 60: 'second form',
-  58: 'first form', 72: 'second form',
+export type Form = 'black' | 'crimson' | 'white' | 'first' | 'second'
+const FORMS: Readonly<Record<number, Form>> = {
+  2: 'black', 36: 'crimson', 71: 'white', 40: 'first', 78: 'second', 53: 'first', 89: 'second', 54: 'first', 60: 'second',
+  58: 'first', 72: 'second',
 }
 
 export type MonsterKind = 'capturable' | 'slainOnly' | 'small' | 'locked'
@@ -44,7 +45,8 @@ export const MONSTER_LIMIT = 9999
 export const NORMAL_SIZE = 100
 export const hunted = (slain: number, captured: number): number => Math.min(slain + captured, MONSTER_LIMIT)
 
-export function monsterName(names: Names, id: number): Name {
+/** `formText` writes the name of a monster together with its form. */
+export function monsterName(names: Names, id: number, formText: (form: Form, monster: string) => string): Name {
   const name = names.monster(id)
-  return name.known && FORMS[id] ? { ...name, text: `${name.text} (${FORMS[id]})` } : name
+  return name.known && FORMS[id] ? { ...name, text: formText(FORMS[id], name.text) } : name
 }

@@ -10,7 +10,7 @@ import picturesUrl from '../../../patches/language-pictures.zip?url'
 import traditionalUrl from '../../../patches/tw-text.zip?url'
 import simplifiedUrl from '../../../patches/zh-text.zip?url'
 import { MANIFEST, ADDITIONS } from './manifest'
-import { buildJapanese, japaneseManifest, JAPANESE_PROFILES } from './japanese'
+import { buildJapanese, japaneseManifest, JAPANESE_PROFILES, JAPANESE_TEXT_SHA256 } from './japanese'
 import { buildChineseResources, type ChineseLanguage } from './chineseResources'
 import { PatchError, sha256Hex, type PatchManifest, type PatchStep } from './engine'
 import type { Allocation, StoragePair } from './executableStorage'
@@ -123,13 +123,21 @@ export async function buildLanguages(source: RandomAccess, packages: Partial<Rec
   return { manifest, additions }
 }
 
+async function load(name: PackageName): Promise<Uint8Array> {
+  const response = await fetch(URLS[name])
+  requireValue(response.ok, 'could not load the language files')
+  return new Uint8Array(await response.arrayBuffer())
+}
+
+/** The package with the texts of one language, for the names in the Save Editor. */
+export async function loadTextPackage(language: Language): Promise<Uint8Array> {
+  const data = await load(language === 'ja' ? 'japanese' : language)
+  requireValue(data.length < LIMIT && await sha256Hex(data) === (language === 'ja' ? JAPANESE_TEXT_SHA256 : resources.catalogs[language].text_sha256), 'text package integrity mismatch')
+  return data
+}
+
 export async function prepareLanguages(source: RandomAccess, profileId: string, chosen: readonly Language[], onProgress?: Progress) {
   requireValue(JAPANESE_PROFILES.includes(profileId), 'not available for this device')
-  const load = async (name: PackageName) => {
-    const response = await fetch(URLS[name])
-    requireValue(response.ok, 'could not load the language files')
-    return [name, new Uint8Array(await response.arrayBuffer())] as const
-  }
-  const packages = Object.fromEntries(await Promise.all(neededPackages(chosen).map(load)))
+  const packages = Object.fromEntries(await Promise.all(neededPackages(chosen).map(async name => [name, await load(name)] as const)))
   return buildLanguages(source, packages, profileId, chosen, onProgress)
 }
