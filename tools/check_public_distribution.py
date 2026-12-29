@@ -19,7 +19,7 @@ SOURCES = {'CheatTerritory.tsx', 'cheats.ts', 'options.ts', *('save/texts/' + na
                                          'model.ts', 'monsters.ts', 'nameFingerprints.json', 'nameRules.ts', 'names.en.json', 'names.ts', 'nameWords.json', 'read.ts', 'rename.ts', 'useGameNames.ts', 'write.ts'))}
 # The languages of the website: the sources, the reviewed names of all texts, and the longest text.
 I18N = CATALOGS | {'errors.ts', 'language.ts', 'progress.ts', 'site.tsx', 'text.ts'}
-TEXT_KEYS = {'ui/src/i18n': 'ac276a596aaefa9fe33270cb19bce03423a4b6c5fb36d1c31a3174aeb0a98bc7', 'ui/src/cheat-territory/save/texts': '7abc0dd03937aee9288bba6815b9ea02ee6f0ce882fc3f9010a12039d7e8ae3a'}
+TEXT_KEYS = {'ui/src/i18n': 'c871189ddb3c586699d02ba4b134e7f0f4c7986ce8c66f833d2f4b72c78ac57d', 'ui/src/cheat-territory/save/texts': '7abc0dd03937aee9288bba6815b9ea02ee6f0ce882fc3f9010a12039d7e8ae3a'}
 TEXT_LIMIT = 480
 PATCHES = {'cheat-library.zip', 'cheats.json', 'chinese-programs.json', 'chinese-resources.json', 'ja-r14-corrections.zip', 'japanese-text.zip', 'japanese.json',
            'language-pictures.zip', 'index.json', 'mhfu-ios.json', 'mhnet-package-index.json', 'restored.json', 'tw-text.zip', 'zh-text.zip'}

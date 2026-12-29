@@ -265,9 +265,9 @@ function App() {
               {PROFILES.length > 0 && (
                 <section className="guild-section" aria-labelledby="device-label">
                   <h2 id="device-label">{t("device.title")}</h2>
-                  <p className="guild-muted">UI improvements have been physically tested on iPhone 12 and iPad Air M2. iPhone 13/14, iPad Air 4/5/11-inch (M3), iPad 10th generation and iPad A16 are provisionally supported; device-specific interactive testing is pending. Minor positioning, scaling or touch-alignment issues may occur.</p>
-                  <p className="guild-muted">For notched iPhones, landscape with the notch on the left is recommended. Some auxiliary buttons may be partially or fully obscured with the notch on the right.</p>
-                  <p className="guild-muted">Please report UI issues with your device model and screenshots.</p>
+                  <p className="guild-muted">{t("device.compatibility")}</p>
+                  <p className="guild-muted">{t("device.orientation")}</p>
+                  <p className="guild-muted">{t("device.feedback")}</p>
                   <div className="guild-profiles">
                     {PROFILES.map((profile) => {
                       const selected = profileId === profile.id;
