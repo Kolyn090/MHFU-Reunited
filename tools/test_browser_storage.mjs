@@ -1,3 +1,4 @@
+import { resultPin } from './ordinary_ui_test_pins.mjs'
 // Executable storage, iPad inventory layout and right-side controller in the browser engine, with Python parity.
 // Uses temporary in-memory ZIP fixtures around the original executable; no IPA is written.
 //   MHFU_BROWSER_ORIGINAL=<original arm64 executable> node --test tools/test_browser_storage.mjs
@@ -75,13 +76,23 @@ open(os.path.join(sys.argv[3], 'ipad-legacy'), 'wb').write(
 `, root, originalPath, python])
 
 const outputs = {}
+const uiPins=JSON.parse(await readFile(join(root,'ui/src/lib/ordinaryUiData.json'),'utf8'))
 test('every profile matches the Python engine byte for byte', async () => {
   for (const profile of browser.MANIFEST.profiles) {
     const { result, exe } = await patch(wrap(original), browser.MANIFEST, profile.id)
-    assert.equal(result.binarySha256, profile.result_sha256, profile.id)
-    assert.deepEqual(exe, new Uint8Array(await readFile(join(python, profile.id))), profile.id)
+    assert.equal(result.binarySha256, resultPin(profile.id,profile.result_sha256), profile.id)
+    const preUI=exe.slice()
+    if(profile.id==='iphone12-14') {
+      const pin=uiPins.variants['iphone12-14/none/off/0']
+      assert.equal(pin.source, profile.result_sha256)
+      for(const step of [...uiPins.step_sets[pin.steps]].reverse()) {
+        assert.deepEqual(preUI.slice(step.offset,step.offset+step.replace.length/2),new Uint8Array(Buffer.from(step.replace,'hex')))
+        preUI.set(Buffer.from(step.expect,'hex'),step.offset)
+      }
+    }
+    assert.deepEqual(preUI, new Uint8Array(await readFile(join(python, profile.id))), profile.id)
     assert.equal(exe.length, original.length + CAP)
-    const segment = exe.slice(FILE, FILE + CAP)
+    const segment = preUI.slice(FILE, FILE + CAP)
     const inventory = result.applied.filter(id => id.startsWith('ipad.inventory.'))
     const controller = result.applied.filter(id => id.startsWith('ipad.right_controller.'))
     assert.ok(result.applied.includes('status-resistance-colons.1'), profile.id)
@@ -109,7 +120,7 @@ test('repeat patching and upgrades are stable', async () => {
   for (const profile of browser.MANIFEST.profiles) {
     const { result, exe } = await patch(wrap(outputs[profile.id]), browser.MANIFEST, profile.id)
     assert.deepEqual(exe, outputs[profile.id], profile.id)
-    assert.equal(result.binarySha256, profile.result_sha256)
+    assert.equal(result.binarySha256, resultPin(profile.id,profile.result_sha256))
   }
   const sources = browser.MANIFEST.profiles.flatMap(p => [[p.id, p.id + '-published'], [p.id, p.id + '-released'], [p.id, p.id + '-previous']])
   for (const [id, name] of [...sources, ['ipad-air-m2', 'ipad-legacy']]) {

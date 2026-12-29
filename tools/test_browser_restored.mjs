@@ -1,3 +1,4 @@
+import { resultPin } from './ordinary_ui_test_pins.mjs'
 // Restored Content of the browser patcher: every device, language choice and state, with your own original IPA and your own quest package.
 // Nothing is saved, and no complete IPA is put together.
 //   MHFU_BROWSER_IPA=<original.ipa> MHFU_QUEST_PACKAGE=<quests.zip> [MHFU_LANGUAGES="none ja+zh"] node --test tools/test_browser_restored.mjs
@@ -58,11 +59,11 @@ for (const choice of CHOICES) for (const [state, pack] of STATES) test(`${choice
     assert.deepEqual(Object.keys(usual.additions), names)
     assert.deepEqual(Object.keys(made.additions).filter(p => made.additions[p] !== usual.additions[p]).sort(), [...expected].sort())
     const digests = [(await patched(made, id)).binarySha256]
-    assert.equal(digests[0], overlay.programs[state][choice][id].expanded)
+    assert.equal(digests[0], resultPin(id,overlay.programs[state][choice][id].expanded))
     if (b.CHEAT_PROFILES.includes(id)) {
       const program = b.cheatProgram(id, languages, !!pack), manifest = b.cheatManifest(made.manifest, id, languages, CHEATS, program)
       digests.push((await patched({ manifest, additions: { ...made.additions, ...await b.openLibrary(library) } }, id)).binarySha256)
-      assert.equal(digests[1], overlay.cheats[state][choice][id].expanded)
+      assert.equal(digests[1], resultPin(id,overlay.cheats[state][choice][id].expanded))
       assert.throws(() => b.cheatManifest(made.manifest, id, languages, CHEATS), /does not match/)
     } else assert.equal(b.cheatProgram(id, languages, !!pack), undefined)
   }
@@ -91,7 +92,7 @@ if (CHOICES.includes('none')) {
     await assert.rejects(patched(again, id, made.output), /unknown binary/)
     // An IPA of this patcher without restored content is one.
     const later = await b.prepareRestored(usual.output, again, id, [], null)
-    assert.equal((await patched(later, id, usual.output)).binarySha256, overlay.programs.content.none[id].expanded)
+    assert.equal((await patched(later, id, usual.output)).binarySha256, resultPin(id,overlay.programs.content.none[id].expanded))
   })
 
   test('any other quest package is refused before an IPA is written', async () => {

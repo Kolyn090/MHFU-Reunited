@@ -1,3 +1,4 @@
+import { resultPin } from './ordinary_ui_test_pins.mjs'
 // Japanese option of the browser patcher, with your own original IPA.
 //   MHFU_BROWSER_IPA=<original.ipa> [MHFU_JAPANESE_PROFILE=<id> MHFU_JAPANESE_OUTPUT=<new.ipa>] node --test tools/test_browser_japanese.mjs
 import assert from 'node:assert/strict'
@@ -53,7 +54,7 @@ test('all 619 files are the same for every profile, and each program has its rev
       if (out) await out.write(part instanceof Uint8Array ? part : new Uint8Array(await part.arrayBuffer()))
     }, browser.japaneseManifest(p.id), { profile: p.id, additions })
     await out?.close()
-    assert.equal(result.binarySha256, p.result_sha256, p.id)
+    assert.equal(result.binarySha256, resultPin(p.id,p.result_sha256), p.id)
     assert.equal(result.added.length, 620) // 619 files and the launch screen
   }
 })

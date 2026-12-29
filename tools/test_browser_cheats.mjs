@@ -1,3 +1,4 @@
+import { resultPin } from './ordinary_ui_test_pins.mjs'
 // Optional cheats of the browser patcher: every cheat choice on every language choice, with your own original IPA. Nothing is saved.
 //   MHFU_BROWSER_IPA=<original.ipa> [MHFU_LANGUAGES="none ja+zh"] node --test tools/test_browser_cheats.mjs
 import assert from 'node:assert/strict'
@@ -55,12 +56,12 @@ test('the list of cheats, devices and language choices', () => {
 for (const choice of CHOICES) for (const id of b.CHEAT_PROFILES) test(`${choice}, ${id}: only the program, Info.plist and the library differ`, async () => {
   const languages = split(choice), base = await ordinary(source, id, languages), before = structuredClone(base.manifest)
   const usual = await patched(source, base, id), pin = overlay.profiles[id][choice]
-  assert.equal(usual.result.binarySha256, pin.base_sha256)
+  assert.equal(usual.result.binarySha256, resultPin(id,pin.base_sha256))
   const plists = new Set([String(await plist(usual))])
   for (const cheats of [[CHEATS[0]], [CHEATS[1]], [...CHEATS].reverse()]) {
     const made = await patched(source, await withCheats(base, id, languages, cheats), id)
-    assert.equal(made.result.binarySha256, pin.qualified.expanded_sha256)
-    assert.equal(await b.sha256Hex(await b.readMember(made.output, made.members.get(EXECUTABLE))), pin.qualified.expanded_sha256)
+    assert.equal(made.result.binarySha256, resultPin(id,pin.qualified.expanded_sha256))
+    assert.equal(await b.sha256Hex(await b.readMember(made.output, made.members.get(EXECUTABLE))), resultPin(id,pin.qualified.expanded_sha256))
     assert.equal(await b.sha256Hex(await b.readMember(made.output, made.members.get(LIBRARY))), overlay.library.sha256)
     assert.equal(made.count, made.members.size)
     assert.deepEqual([...made.members.keys()].filter(n => !usual.members.has(n)), [LIBRARY])
@@ -79,7 +80,7 @@ test('the choice can be changed later, and an IPA with cheats is not taken for a
   const usual = await patched(source, base, id)
   const added = await patched(usual.output, await withCheats(base, id, [], [CHEATS[0]]), id)
   const changed = await patched(added.output, await withCheats(base, id, [], [CHEATS[1]]), id)
-  for (const o of [added, changed]) assert.equal(o.result.binarySha256, overlay.profiles[id].none.qualified.expanded_sha256)
+  for (const o of [added, changed]) assert.equal(o.result.binarySha256, resultPin(id,overlay.profiles[id].none.qualified.expanded_sha256))
   const info = await plist(changed)
   assert.ok(!info.includes(CHEATS[0]) && info.includes(CHEATS[1]))
   await assert.rejects(b.patchIpa(added.output, () => {}, b.MANIFEST, { profile: id, additions: b.ADDITIONS }), /unknown binary/)

@@ -1,14 +1,13 @@
-"""Executable storage format v1. Only manifest-pinned, pre-sign MHFU slices are eligible.
+"""Phase24 storage formats v1/v2. Only manifest-pinned, pre-sign MHFU slices are eligible.
 
-Adds one dedicated read/execute segment (__FUPATCH,__text, 64 KiB) before __LINKEDIT and
-installs the manifest's allocation ledger into it. Native patch steps run on the recovered
-original layout before expansion; every input and output is pinned by SHA-256.
+Native patch steps run on the recovered legacy layout before expansion.
 """
 import hashlib
 import re
 import struct
 
-CAP = 0x10000
+CAP = 0x10000  # Legacy public API; v1 remains pinned.
+CAP_V2 = 0x20000
 VM = 0x106284000
 FILE = 0x738000
 INSERT = 0xAF8
@@ -25,10 +24,21 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def capacity(ledger):
+    """A version selects a fixed reviewed layout, not a caller-defined size."""
+    if not isinstance(ledger, dict) or type(ledger.get('version')) is not int:
+        raise StorageError('unsupported executable storage ledger')
+    cap = {1: CAP, 2: CAP_V2}.get(ledger['version'])
+    if cap is None or type(ledger.get('capacity')) is not int or ledger['capacity'] != cap:
+        raise StorageError('unsupported executable storage ledger')
+    return cap
+
+
 def validate_layout(ledger):
     """Validate deterministic payload ownership; dependencies must precede their users."""
-    if not isinstance(ledger, dict) or any(ledger.get(k) != v for k, v in {
-        'version': 1, 'capacity': CAP, 'vmaddr': hex(VM), 'fileoff': hex(FILE),
+    cap = capacity(ledger)
+    if any(ledger.get(k) != v for k, v in {
+        'vmaddr': hex(VM), 'fileoff': hex(FILE),
         'alignment': 4, 'header_limit': HEADER_LIMIT,
     }.items()):
         raise StorageError('unsupported executable storage ledger')
@@ -46,8 +56,8 @@ def validate_layout(ledger):
         if (not isinstance(ident, str) or not ident or ident in seen or
                 not isinstance(owner, str) or not owner or
                 any(type(v) is not int for v in (start, size, align)) or
-                align < 4 or align > CAP or align & (align-1) or
-                start < 0 or start % align or size <= 0 or size % 4 or size > CAP-start or
+                align < 4 or align > cap or align & (align-1) or
+                start < 0 or start % align or size <= 0 or size % 4 or size > cap-start or
                 not isinstance(deps, list) or any(not isinstance(d, str) or d not in seen for d in deps) or
                 len(set(deps)) != len(deps) or not isinstance(payload, str) or
                 len(payload) != size*2 or re.fullmatch('[0-9a-f]+', payload) is None):
@@ -59,7 +69,7 @@ def validate_layout(ledger):
         if any(start < hi and lo < start+size for lo, hi in spans):
             raise StorageError('overlapping executable allocations')
         spans.append((start, start+size)); seen.add(ident)
-    if ledger.get('remaining_capacity') != CAP-sum(hi-lo for lo, hi in spans):
+    if ledger.get('remaining_capacity') != cap-sum(hi-lo for lo, hi in spans):
         raise StorageError('incorrect remaining capacity')
 
 
@@ -86,8 +96,9 @@ def pair_allocations(ledger, pair=None):
     """Allocations installed in one qualified image.
 
     A pair may list the allocation IDs its expanded image contains (profile eligibility).
-    Without that list every ledger allocation is installed. Listed IDs must exist, be unique
-    and include their dependencies.
+    Without that list every ledger allocation is installed, the original version-1 meaning
+    used by the archived Phase23 experimental ledgers. Listed IDs must exist, be unique and
+    include their dependencies.
     """
     entries = ledger['allocations']
     if pair is None or 'allocations' not in pair:
@@ -180,7 +191,7 @@ def offset_fields(c):
     return []
 
 
-def translate(command, delta):
+def translate(command, delta, cap=CAP):
     out=bytearray(command); c=struct.unpack_from('<I',out)[0]
     if c==0x19 and out[8:24].rstrip(b'\0')==b'__LINKEDIT':
         for k in (24,40):
@@ -188,28 +199,80 @@ def translate(command, delta):
     for k in offset_fields(c):
         v=struct.unpack_from('<I',out,k)[0]
         if v:
-            if v<FILE+(CAP if delta<0 else 0):raise StorageError('metadata outside LINKEDIT')
+            if v<FILE+(cap if delta<0 else 0):raise StorageError('metadata outside LINKEDIT')
             struct.pack_into('<I',out,k,v+delta)
     return out
 
 
-def segment_command():
+def segment_command(cap=CAP):
     # Full reserved instruction section: every unused word is deterministic BRK.
-    return (struct.pack('<II16sQQQQiiII',0x19,152,b'__FUPATCH',VM,CAP,FILE,CAP,5,5,1,0)+
-            struct.pack('<16s16sQQIIIIIIII',b'__text',b'__FUPATCH',VM,CAP,FILE,2,0,0,0x80000400,0,0,0))
+    return (struct.pack('<II16sQQQQiiII',0x19,152,b'__FUPATCH',VM,cap,FILE,cap,5,5,1,0)+
+            struct.pack('<16s16sQQIIIIIIII',b'__text',b'__FUPATCH',VM,cap,FILE,2,0,0,0x80000400,0,0,0))
 
 
 def allocation_bytes(ledger, pair=None):
     validate_layout(ledger)
-    out=bytearray(struct.pack('<I',0xd4200000)*(CAP//4))
+    out=bytearray(struct.pack('<I',0xd4200000)*(capacity(ledger)//4))
     earlier=earlier_allocations(ledger,pair)
     for a in pair_allocations(ledger, pair):
         out[a['offset']:a['offset']+a['size']]=bytes.fromhex(a['earlier_payload' if a['id'] in earlier else 'payload'])
     return out
 
 
+def validate_v2_metadata(data, expanded):
+    """Bounded Phase24 mapping and metadata extents, before/after translation.
+
+    Exact hash pins and offline opcode/section audit remain mandatory; this
+    is not a general Mach-O linker or a signature verifier.
+    """
+    delta = CAP_V2 if expanded else 0
+    le = FILE + delta
+    mapping = segments(data)
+    native = [('__PAGEZERO', 0, 0x100000000, 0, 0, 0, 0),
+              ('__TEXT', 0x100000000, 0x618000, 0, 0x618000, 5, 5),
+              ('__DATA', 0x100618000, 0x5c6c000, 0x618000, 0x120000, 3, 3)]
+    middle = [('__FUPATCH', VM, CAP_V2, FILE, CAP_V2, 5, 5)] if expanded else []
+    if mapping != native + middle + [('__LINKEDIT', VM+delta, 0xfc000, le, 0xfa150, 1, 1)] or len(data) != le+0xfa150:
+        raise StorageError('unqualified v2 segment mapping')
+    fixed = {0x80000022:48, 2:24, 11:80, 0x26:16, 0x29:16, 0x2b:16,
+             0x1d:16, 0x1b:24, 0x25:16, 0x2a:16, 0x80000028:24, 0x2c:24}
+    required = set(fixed)
+    seen = set()
+    native_sections = 0
+    for c,o,z in commands(data):
+        if c in fixed:
+            if z != fixed[c] or c in seen:
+                raise StorageError('unqualified v2 metadata command')
+            seen.add(c)
+        if c == 0x19:
+            name = data[o+8:o+24].rstrip(b'\0')
+            n = struct.unpack_from('<I',data,o+64)[0]
+            if name == b'__LINKEDIT' and n:
+                raise StorageError('unexpected LINKEDIT sections')
+            if name != b'__FUPATCH':
+                native_sections += n
+            for i in range(n):
+                if struct.unpack_from('<II',data,o+72+80*i+56) != (0,0):
+                    raise StorageError('unqualified section relocations')
+        if c == 0x2c and struct.unpack_from('<I',data,o+16)[0]:
+            raise StorageError('encrypted executable')
+        fields = offset_fields(c)
+        units = {2:(16,1), 11:(8,56,4,4,8,8)}.get(c, (1,)*len(fields))
+        for k,unit in zip(fields,units):
+            off,count = struct.unpack_from('<II',data,o+k)
+            if (not off and count) or (off and not le <= off <= off+count*unit <= len(data)):
+                raise StorageError('v2 metadata outside LINKEDIT')
+    if seen != required or native_sections != 32:
+        raise StorageError('unqualified v2 metadata inventory')
+
+
 def expand_layout(data, ledger, header_end, pair=None):
     """Internal layout operation; engine callers must use pinned expand()."""
+    cap = capacity(ledger)
+    # The public storage engine uses its own bounded command/segment parser.
+    # Exact pins and v2 metadata validation are mandatory.
+    if cap == CAP_V2:
+        validate_v2_metadata(data, False)
     cmds=commands(data); mapping=segments(data)
     if len(mapping)!=4 or mapping[-1][1:5]!=(VM,0xfc000,FILE,0xfa150):
         raise StorageError('unqualified LINKEDIT mapping')
@@ -218,11 +281,13 @@ def expand_layout(data, ledger, header_end, pair=None):
         raise StorageError('unqualified load-command capacity')
     out=bytearray(data[:FILE]+allocation_bytes(ledger,pair)+data[FILE:]); table=bytearray()
     for c,o,z in cmds:
-        if o==INSERT:table+=segment_command()
-        table+=translate(data[o:o+z],CAP)
+        if o==INSERT:table+=segment_command(cap)
+        table+=translate(data[o:o+z],cap,cap)
     out[32:32+len(table)]=table
     struct.pack_into('<II',out,16,len(cmds)+1,len(table))
     segments(out)
+    if cap == CAP_V2:
+        validate_v2_metadata(out, True)
     return bytes(out)
 
 
@@ -239,17 +304,20 @@ def expand(data, ledger, expected):
 def normalize(data, ledger):
     """Recover only the exact pre-sign expanded result recorded by this manifest."""
     validate_ledger(ledger)
+    cap = capacity(ledger)
     digest=sha(data); pair=next((x for x in ledger['qualified'] if x['expanded_sha256']==digest),None)
     mapping=segments(data)
     if not pair:
         if len(mapping)!=4:raise StorageError('unqualified expanded executable')
         return data
-    if len(mapping)!=5 or data[INSERT:INSERT+COMMAND_SIZE]!=segment_command() or data[FILE:FILE+CAP]!=allocation_bytes(ledger,pair):
+    if len(mapping)!=5 or data[INSERT:INSERT+COMMAND_SIZE]!=segment_command(cap) or data[FILE:FILE+cap]!=allocation_bytes(ledger,pair):
         raise StorageError('expanded layout or allocation mismatch')
-    cmds=commands(data); out=bytearray(data[:FILE]+data[FILE+CAP:]);table=bytearray()
+    if cap == CAP_V2:
+        validate_v2_metadata(data, True)
+    cmds=commands(data); out=bytearray(data[:FILE]+data[FILE+cap:]);table=bytearray()
     for c,o,z in cmds:
         if o==INSERT:continue
-        table+=translate(data[o:o+z],-CAP)
+        table+=translate(data[o:o+z],-cap,cap)
     end=32+len(table)
     if end!=pair['header_end']:raise StorageError('recovered header mismatch')
     out[32:end]=table;out[end:end+COMMAND_SIZE]=bytes(COMMAND_SIZE)

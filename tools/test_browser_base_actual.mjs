@@ -1,3 +1,4 @@
+import { resultPin } from './ordinary_ui_test_pins.mjs'
 // Current storage-based public manifest, actual original IPA, no saved output.
 import assert from 'node:assert/strict'
 import { openAsBlob } from 'node:fs'
@@ -18,7 +19,7 @@ const source={size:ipa.size,slice:(o,n)=>ipa.slice(o,o+n),read:async(o,n)=>new U
 for (const p of b.MANIFEST.profiles) {
   test(p.id,async()=>{
     const result=await b.patchIpa(source,async()=>{},b.MANIFEST,{profile:p.id,additions:b.ADDITIONS})
-    assert.equal(result.binarySha256,p.result_sha256)
+    assert.equal(result.binarySha256,resultPin(p.id,p.result_sha256))
     assert.equal(result.added.length,1)
     console.log(p.id,result.binarySha256)
   })

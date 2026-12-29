@@ -1,3 +1,4 @@
+import { resultPin } from './ordinary_ui_test_pins.mjs'
 // Optional languages of the browser patcher: every combination on every device profile, with your own original IPA. Nothing is saved.
 //   MHFU_BROWSER_IPA=<original.ipa> [MHFU_LANGUAGES="ja zh+tw"] [MHFU_PROFILES="iphone12-14"] node --test tools/test_browser_languages.mjs
 import assert from 'node:assert/strict'
@@ -40,7 +41,7 @@ function expected(choice) {
   for (const [path, name] of Object.entries(programs.variants[choice]?.pictures ?? {})) out[path] = programs.pictures.files[name].sha256
   return out
 }
-const program = (choice, id) => (choice === 'none' ? base : choice === 'ja' ? japanese : programs.variants[choice]).profiles.find(p => p.id === id).result_sha256
+const program = (choice, id) => resultPin(id,(choice === 'none' ? base : choice === 'ja' ? japanese : programs.variants[choice]).profiles.find(p => p.id === id).result_sha256)
 
 test('every combination has a program for every profile, and no two combinations share one', () => {
   assert.deepEqual(['none', 'ja', ...Object.keys(programs.variants)].sort(), [...ALL].sort())

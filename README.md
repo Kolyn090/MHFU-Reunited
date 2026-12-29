@@ -29,6 +29,10 @@ MHnet is **not yet publicly available**. Follow the [development progress](https
 
 You will need your own original, decrypted international MHFU iOS 1.00.11 IPA and a compatible sideloading method. Patching takes place locally in your browser without uploading or modifying your original IPA.
 
+The updated interface has been physically tested on iPhone 12 and iPad Air M2. Additional similar devices are provisionally supported; see [Device Compatibility](https://github.com/Kolyn090/MHFU-Reunited/wiki/Device-Compatibility) for the device list and landscape orientation guidance.
+
+The latest cumulative iPhone UI improvements are available through the browser patcher. The Python CLI retains its previous UI behavior.
+
 This is experimental, heavily AI-assisted software. Use it at your own risk and **always back up your saves**.
 
 ## Documentation

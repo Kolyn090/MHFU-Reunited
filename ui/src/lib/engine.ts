@@ -1,4 +1,5 @@
 import { analyze, extract, findArm64, replaceSlice } from './macho'
+import { finalizeOrdinaryUI, restoreOrdinarySource } from './ordinaryUi'
 import { expand, normalize, segments, fileOffset } from './executableStorage'
 import type { StorageLedger } from './executableStorage'
 import type { MachOInfo } from './macho'
@@ -338,14 +339,18 @@ export async function patchIpa(
         ')',
     )
   }
-  const slice = extract(exeData, arm)
-  const sourceSha = await sha256Hex(slice)
+  let slice = extract(exeData, arm)
+  let sourceSha = await sha256Hex(slice)
   const resultShas = new Set([
     manifest.slice.result_sha256.toLowerCase(),
     ...(manifest.profiles ?? []).map((profile) =>
       profile.result_sha256.toLowerCase(),
     ),
   ])
+  const profile = selectProfile(manifest, options.profile)
+  const knownInputs = new Set([...manifest.slice.source_sha256, ...manifest.slice.intermediate_sha256, ...resultShas])
+  const recovered = await restoreOrdinarySource(slice, profile?.id, sourceSha, knownInputs, sha256Hex, manifest.executable_storage)
+  if (recovered !== slice) { slice = recovered; sourceSha = await sha256Hex(slice) }
   const known =
     manifest.slice.source_sha256.includes(sourceSha) ||
     manifest.slice.intermediate_sha256.includes(sourceSha) ||
@@ -359,7 +364,6 @@ export async function patchIpa(
         ') — not a supported MHFU IPA',
     )
   }
-  const profile = selectProfile(manifest, options.profile)
   const expectedResult = profile?.result_sha256 ?? manifest.slice.result_sha256
   const steps = profile
     ? [
@@ -418,7 +422,7 @@ export async function patchIpa(
     emit('steps', 10 + Math.floor((14 * (i + 1)) / Math.max(1, total)), `${i + 1}/${total}`)
   }
   if (ledger) patched = await expand(patched, ledger, expectedResult, sha256Hex)
-  const resultSha = await sha256Hex(patched)
+  let resultSha = await sha256Hex(patched)
   if (resultSha !== expectedResult) {
     throw new PatchError(
       'resulting binary sha mismatch\n  got     : ' +
@@ -426,6 +430,12 @@ export async function patchIpa(
         '\n  expected: ' +
         expectedResult,
     )
+  }
+  const finalProgram = await finalizeOrdinaryUI(patched, profile?.id, resultSha, sha256Hex, ledger)
+  if (finalProgram !== patched) {
+    patched = finalProgram.slice()
+    resultSha = await sha256Hex(patched)
+    applied.push('uiresp.ordinary')
   }
   emit('steps', 24, 'binary sha ok')
 

@@ -172,6 +172,10 @@ def verify(root):
     package_dir = root / 'patches/mhnet-package'
     if package_dir.is_symlink() or (package_dir.exists() and any(package_dir.rglob('*'))):
         raise ValueError('runtime package directory must be absent or empty')
+    # Reviewed ordinary UIRESP native data only. This is not a private recipe.
+    ordinary = root / 'ui/src/lib/ordinaryUiData.json'
+    if ordinary.is_symlink() or hashlib.sha256(ordinary.read_bytes()).hexdigest() != '7a91aaba96f18eaace585a8c11fec40abe1b3ac63e07a4128439007671474eb4':
+        raise ValueError('ordinary UI layout manifest integrity mismatch')
     restored_content(root)
     website_languages(root)
     web = root / 'mhfu_patch/web'
