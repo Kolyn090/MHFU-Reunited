@@ -7,7 +7,7 @@ const root=resolve(import.meta.dirname,'..')
 import {bundle,reader} from './restored_test_kit.mjs'
 const b=await bundle(root,['lib/engine','lib/manifest','lib/languages','lib/zip','lib/plist','lib/ordinaryUi','restored-content/restored','cheat-territory/cheats','cheat-territory/options'])
 const source=reader(await openAsBlob(process.env.MHFU_BROWSER_IPA))
-const data=JSON.parse(await readFile(join(root,'ui/src/lib/ordinaryUiData.json'),'utf8'))
+const data=JSON.parse(await readFile(join(root,'ui/src/lib/joystickData.json'),'utf8'))
 const stop=Symbol('exact verified binary')
 const profilePin=(m,id)=>m.profiles.find(p=>p.id===id).result_sha256
 const all=['none','ja','zh','tw','ja+zh','ja+tw','zh+tw','ja+zh+tw'], ids=b.CHEATS.map(c=>c.id)
@@ -36,10 +36,10 @@ async function pack(input,p){
  return {result,source:reader(new Blob(parts))}
 }
 const plain=await pack(source,base)
-assert.equal(plain.result.binarySha256,data.variants[id+'/none/off/0'].result)
+assert.equal(plain.result.binarySha256,data.pins[id+'/none/off/0'].result)
 const first=await pack(plain.source,withCheats([ids[0]]))
 const second=await pack(first.source,withCheats([ids[1]]))
-for(const x of [first,second])assert.equal(x.result.binarySha256,data.variants[id+'/none/off/1'].result)
+for(const x of [first,second])assert.equal(x.result.binarySha256,data.pins[id+'/none/off/1'].result)
 const infoIndex=await b.readIndex(second.source)
 const info=b.parsePlist(await b.readMember(second.source,infoIndex.entries.find(e=>e.nameStr==='Payload/MH Unite.app/Info.plist')))
 assert.deepEqual(info.MHFUCheats,[ids[1]])

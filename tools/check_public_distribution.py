@@ -176,6 +176,9 @@ def verify(root):
     ordinary = root / 'ui/src/lib/ordinaryUiData.json'
     if ordinary.is_symlink() or hashlib.sha256(ordinary.read_bytes()).hexdigest() != '7a91aaba96f18eaace585a8c11fec40abe1b3ac63e07a4128439007671474eb4':
         raise ValueError('ordinary UI layout manifest integrity mismatch')
+    joystick = root / 'ui/src/lib/joystickData.json'
+    if joystick.is_symlink() or hashlib.sha256(joystick.read_bytes()).hexdigest() != '3cd0e4521d26bc59cf9dfb31e96aa96b8862677e5367cdcaab5974024ff86415':
+        raise ValueError('ordinary joystick manifest integrity mismatch')
     restored_content(root)
     website_languages(root)
     web = root / 'mhfu_patch/web'

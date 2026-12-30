@@ -14,6 +14,7 @@ const source = reader(await openAsBlob(process.env.MHFU_BROWSER_IPA))
 const originalIndex = await b.readIndex(source)
 const originalEntries = new Map(originalIndex.entries.map(e => [e.nameStr, e]))
 const r = JSON.parse(await readFile(join(root, 'ui/src/lib/ordinaryUiData.json'), 'utf8'))
+const joystick = JSON.parse(await readFile(join(root, 'ui/src/lib/joystickData.json'), 'utf8')).pins
 const packages = Object.fromEntries(await Promise.all(Object.entries({
   japanese: 'japanese-text', corrections: 'ja-r14-corrections', pictures: 'language-pictures',
   zh: 'zh-text', tw: 'tw-text',
@@ -65,7 +66,7 @@ async function prepare(id,choice,state,cheat) {
 async function verifyPack(id,choice,state,cheat) {
   const prepared=await prepare(id,choice,state,cheat), parts=[]
   const result=await b.patchIpa(source,p=>parts.push(p),prepared.manifest,{profile:id,additions:prepared.additions})
-  const pin=r.variants[[id,choice,state,Number(cheat)].join('/')]
+  const pin=joystick[[id,choice,state,Number(cheat)].join('/')]
   assert.equal(result.binarySha256,pin.result)
   // Blob is a transient random-access view of the output parts; no IPA is
   // written. Re-open central directory and verify actual member bytes.

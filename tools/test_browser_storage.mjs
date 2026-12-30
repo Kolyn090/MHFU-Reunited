@@ -1,3 +1,4 @@
+import { bundle } from './restored_test_kit.mjs'
 import { resultPin } from './ordinary_ui_test_pins.mjs'
 // Executable storage, iPad inventory layout and right-side controller in the browser engine, with Python parity.
 // Uses temporary in-memory ZIP fixtures around the original executable; no IPA is written.
@@ -42,7 +43,6 @@ const rootMember = 'Payload/MH Unite.app/'
 const executable = rootMember + 'MH Unite'
 const plist = new Uint8Array(Buffer.from('YnBsaXN0MDDUAQIDBAUGBwhfEBJDRkJ1bmRsZUV4ZWN1dGFibGVfEBJDRkJ1bmRsZUlkZW50aWZpZXJfEBpDRkJ1bmRsZVNob3J0VmVyc2lvblN0cmluZ15VSURldmljZUZhbWlseVhNSCBVbml0ZV8QFGxvY2FsLmZ1cGF0Y2guc2FtcGxlVzEuMDAuMTGhCRABCBEmO1hncIePkQAAAAAAAAEBAAAAAAAAAAoAAAAAAAAAAAAAAAAAAACT', 'base64'))
 const wrap = exe => zipSync({ [executable]: exe, [rootMember + 'Info.plist']: plist })
-const IPAD_RESULT = 'ba0de4ef73a58a29aadbb43546bc222ca0c6dd3005a916c4881a7a7a972e074a'
 const FILE = 0x738000, CAP = 0x10000
 
 async function patch(bytes, manifest, profile) {
@@ -76,12 +76,14 @@ open(os.path.join(sys.argv[3], 'ipad-legacy'), 'wb').write(
 `, root, originalPath, python])
 
 const outputs = {}
+const joystick = await bundle(root, ['lib/joystick'])
 const uiPins=JSON.parse(await readFile(join(root,'ui/src/lib/ordinaryUiData.json'),'utf8'))
 test('every profile matches the Python engine byte for byte', async () => {
   for (const profile of browser.MANIFEST.profiles) {
     const { result, exe } = await patch(wrap(original), browser.MANIFEST, profile.id)
     assert.equal(result.binarySha256, resultPin(profile.id,profile.result_sha256), profile.id)
-    const preUI=exe.slice()
+    const supported=['iphone12-14','ipad-air-m2'].includes(profile.id)
+    const preUI=(await joystick.restoreJoystick(exe,profile.id,result.binarySha256,new Set([profile.result_sha256]),browser.sha256Hex)).slice()
     if(profile.id==='iphone12-14') {
       const pin=uiPins.variants['iphone12-14/none/off/0']
       assert.equal(pin.source, profile.result_sha256)
@@ -91,7 +93,7 @@ test('every profile matches the Python engine byte for byte', async () => {
       }
     }
     assert.deepEqual(preUI, new Uint8Array(await readFile(join(python, profile.id))), profile.id)
-    assert.equal(exe.length, original.length + CAP)
+    assert.equal(exe.length, original.length + (supported ? 2*CAP : CAP))
     const segment = preUI.slice(FILE, FILE + CAP)
     const inventory = result.applied.filter(id => id.startsWith('ipad.inventory.'))
     const controller = result.applied.filter(id => id.startsWith('ipad.right_controller.'))
@@ -100,7 +102,6 @@ test('every profile matches the Python engine byte for byte', async () => {
     assert.equal(result.applied.filter(id => id.startsWith('guild_card.')).length, 2, profile.id)
     assert.equal(result.applied.filter(id => id.startsWith('online_guild.')).length, 1, profile.id)
     if (profile.id === 'ipad-air-m2') {
-      assert.equal(result.binarySha256, IPAD_RESULT)
       assert.equal(inventory.length, 19)
       assert.equal(controller.length, 3)
       const { allocations } = browser.MANIFEST.executable_storage
@@ -133,7 +134,7 @@ test('repeat patching and upgrades are stable', async () => {
 
 test('damaged inputs and invalid allocation scopes are rejected', async () => {
   const good = outputs['ipad-air-m2']
-  for (const at of [FILE + 100, FILE + 4000, FILE + 8832 + 1539, FILE + CAP - 1, 0x3fb004, 0x3fad24, 0x3a35d0, 0x3bd1bc, 0x3acb2c]) {
+  for (const at of [FILE + 100, FILE + 4000, FILE + 8832 + 1539, FILE + CAP - 1, FILE + 0x11000, FILE + 2*CAP - 1, 0x3fb004, 0x3fad24, 0x3a35d0, 0x3bd1bc, 0x3acb2c]) {
     const bad = good.slice(); bad[at] ^= 1
     await assert.rejects(patch(wrap(bad), browser.MANIFEST, 'ipad-air-m2'))
   }

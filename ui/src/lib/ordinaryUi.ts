@@ -2,6 +2,7 @@
 // ordinary language/restored-content/cheat program and its storage ledger.
 // Fixed reviewed source/result pairs; no dynamic native geometry or runtime.
 import data from './ordinaryUiData.json'
+import { finalizeJoystick, restoreJoystick } from './joystick'
 import { expand, normalize, pairAllocations, type StorageLedger } from './executableStorage'
 
 type Pin = { source: string; result: string; steps: string; native?: string }
@@ -28,7 +29,7 @@ function appendedLedger(ledger: StorageLedger, source: string, pin: Pin): Storag
     }
 }
 
-export async function restoreOrdinarySource(program: Uint8Array, profile: string | undefined,
+async function restoreUiSource(program: Uint8Array, profile: string | undefined,
     source: string, allowed: ReadonlySet<string>, sha256: (bytes: Uint8Array) => Promise<string>,
     ledger?: StorageLedger): Promise<Uint8Array> {
   // Only exact already-qualified UIRESP outputs may be reverted to a known
@@ -59,7 +60,7 @@ export async function restoreOrdinarySource(program: Uint8Array, profile: string
   return restored
 }
 
-export async function finalizeOrdinaryUI(
+async function finalizeUi(
   program: Uint8Array, profile: string | undefined, source: string,
   sha256: (bytes: Uint8Array) => Promise<string>, ledger?: StorageLedger,
 ): Promise<Uint8Array> {
@@ -99,4 +100,16 @@ export async function finalizeOrdinaryUI(
   }
   if (await sha256(out) !== pin.result) throw new Error('UIRESP: result checksum mismatch')
   return out
+}
+
+export async function restoreOrdinarySource(program: Uint8Array, profile: string | undefined,
+    source: string, allowed: ReadonlySet<string>, sha256: (bytes: Uint8Array) => Promise<string>,
+    ledger?: StorageLedger): Promise<Uint8Array> {
+  const restored = await restoreJoystick(program,profile,source,allowed,sha256)
+  return restoreUiSource(restored,profile,restored===program ? source : await sha256(restored),allowed,sha256,ledger)
+}
+
+export async function finalizeOrdinaryUI(program: Uint8Array, profile: string | undefined,
+    source: string, sha256: (bytes: Uint8Array) => Promise<string>, ledger?: StorageLedger): Promise<Uint8Array> {
+  return finalizeJoystick(await finalizeUi(program,profile,source,sha256,ledger),profile,source,sha256)
 }
