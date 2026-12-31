@@ -14,7 +14,7 @@ const source = reader(await openAsBlob(process.env.MHFU_BROWSER_IPA))
 const originalIndex = await b.readIndex(source)
 const originalEntries = new Map(originalIndex.entries.map(e => [e.nameStr, e]))
 const r = JSON.parse(await readFile(join(root, 'ui/src/lib/ordinaryUiData.json'), 'utf8'))
-const joystick = JSON.parse(await readFile(join(root, 'ui/src/lib/joystickData.json'), 'utf8')).pins
+const joystick = JSON.parse(await readFile(join(root, 'ui/src/lib/joystickRunData.json'), 'utf8')).pins
 const packages = Object.fromEntries(await Promise.all(Object.entries({
   japanese: 'japanese-text', corrections: 'ja-r14-corrections', pictures: 'language-pictures',
   zh: 'zh-text', tw: 'tw-text',

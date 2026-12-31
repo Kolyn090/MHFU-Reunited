@@ -8,7 +8,7 @@ import {bundle,reader} from './restored_test_kit.mjs'
 const b=await bundle(root,['lib/engine','lib/manifest','lib/languages','lib/zip','lib/plist','restored-content/restored','restored-content/questPackage','cheat-territory/cheats','cheat-territory/options'])
 const src=reader(await openAsBlob(process.env.MHFU_BROWSER_IPA))
 const quests=await b.readQuestPackage(await openAsBlob(process.env.MHFU_QUEST_PACKAGE))
-const pins=JSON.parse(await readFile(join(root,'ui/src/lib/joystickData.json'),'utf8'))
+const pins=JSON.parse(await readFile(join(root,'ui/src/lib/joystickRunData.json'),'utf8'))
 const overlay=JSON.parse(await readFile(join(root,'patches/restored.json'),'utf8'))
 for(const id of ['iphone12-14','ipad-air-m2']){
  const base=await b.prepareRestored(src,{manifest:b.MANIFEST,additions:b.ADDITIONS},id,[],quests)

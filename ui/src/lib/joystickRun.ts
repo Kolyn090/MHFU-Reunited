@@ -1,6 +1,6 @@
 // Exact ordinary joystick overlay; no game-side lifecycle or dynamic geometry.
 // The allocation maps and executable hashes are fixed by offline qualification.
-import data from './joystickData.json'
+import data from './joystickRunData.json'
 import { expand, normalize, type Allocation, type StorageLedger } from './executableStorage'
 
 type Hash = (bytes: Uint8Array) => Promise<string>
@@ -8,7 +8,7 @@ type Meta = Omit<Allocation, 'payload' | 'earlier_payload'>
 type Step = { offset: number; expect: string; replace: string }
 type Pin = { profile: string; source: string; old: string; old_native: string; native: string;
   result: string; capacity: number; header_end: number; map: string; helper: string }
-type Helper = { payload: string; allocation: Meta; steps: Step[] }
+type Helper = { allocations: Allocation[]; steps: Step[] }
 const pins = Object.values(data.pins) as Pin[]
 const maps = data.maps as Record<string, Meta[]>
 const helpers = data.helpers as Record<string, Helper>
@@ -30,7 +30,7 @@ function ledger(program: Uint8Array, pin: Pin, final: boolean): StorageLedger {
     requireValue(a.offset >= 0 && a.size > 0 && a.offset + a.size <= pin.capacity, 'invalid old allocation')
     return { ...a, payload: hex(program.subarray(FILE + a.offset, FILE + a.offset + a.size)) }
   })
-  if (final) allocations.push({ ...helper.allocation, payload: helper.payload })
+  if (final) allocations.push(...helper.allocations)
   const cap = final ? CAP : pin.capacity
   return { version: cap === CAP ? 2 : 1, capacity: cap, vmaddr: '0x106284000', fileoff: '0x738000',
     alignment: 4, header_limit: 0x1800, allocations, remaining_capacity: cap - allocations.reduce((n,a)=>n+a.size,0),
@@ -47,7 +47,7 @@ function edit(program: Uint8Array, pin: Pin, reverse: boolean) {
   }
   return out
 }
-export async function finalizeJoystick(program: Uint8Array, profile: string | undefined, source: string,
+export async function finalizeJoystickRun(program: Uint8Array, profile: string | undefined, source: string,
     hash: Hash): Promise<Uint8Array> {
   if (!supported(profile)) return program
   const pin = one(pins.filter(p=>p.profile===profile && p.source===source))
@@ -56,7 +56,7 @@ export async function finalizeJoystick(program: Uint8Array, profile: string | un
   const native = await normalize(program,old,hash)
   return expand(edit(native,pin,false),final,pin.result,hash)
 }
-export async function restoreJoystick(program: Uint8Array, profile: string | undefined, source: string,
+export async function restoreJoystickRun(program: Uint8Array, profile: string | undefined, source: string,
     allowed: ReadonlySet<string>, hash: Hash): Promise<Uint8Array> {
   if (!supported(profile) || allowed.has(source)) return program
   const matches = pins.filter(p=>p.profile===profile && p.result===source && allowed.has(p.source))

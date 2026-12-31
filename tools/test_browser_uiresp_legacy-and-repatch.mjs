@@ -7,7 +7,7 @@ const root=resolve(import.meta.dirname,'..')
 import {bundle,reader} from './restored_test_kit.mjs'
 const b=await bundle(root,['lib/engine','lib/manifest','lib/languages','lib/zip','lib/plist','lib/ordinaryUi','restored-content/restored','cheat-territory/cheats','cheat-territory/options'])
 const source=reader(await openAsBlob(process.env.MHFU_BROWSER_IPA))
-const data=JSON.parse(await readFile(join(root,'ui/src/lib/joystickData.json'),'utf8'))
+const data=JSON.parse(await readFile(join(root,'ui/src/lib/joystickRunData.json'),'utf8'))
 const stop=Symbol('exact verified binary')
 const profilePin=(m,id)=>m.profiles.find(p=>p.id===id).result_sha256
 const all=['none','ja','zh','tw','ja+zh','ja+tw','zh+tw','ja+zh+tw'], ids=b.CHEATS.map(c=>c.id)

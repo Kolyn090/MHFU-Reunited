@@ -1,6 +1,6 @@
 // Exact reviewed UIRESP results; untouched profiles retain the original pins.
 import { readFileSync } from 'node:fs'
-const pins=JSON.parse(readFileSync(new URL('../ui/src/lib/joystickData.json',import.meta.url),'utf8')).pins
+const pins=JSON.parse(readFileSync(new URL('../ui/src/lib/joystickRunData.json',import.meta.url),'utf8')).pins
 export function resultPin(id, source) {
   if (!['iphone12-14','ipad-air-m2'].includes(id)) return source
   const results=new Set(Object.entries(pins).filter(([key,p])=>key.startsWith(id+'/')&&p.source===source).map(([,p])=>p.result))

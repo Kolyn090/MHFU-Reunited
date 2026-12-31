@@ -76,14 +76,14 @@ open(os.path.join(sys.argv[3], 'ipad-legacy'), 'wb').write(
 `, root, originalPath, python])
 
 const outputs = {}
-const joystick = await bundle(root, ['lib/joystick'])
+const joystick = await bundle(root, ['lib/joystickRun'])
 const uiPins=JSON.parse(await readFile(join(root,'ui/src/lib/ordinaryUiData.json'),'utf8'))
 test('every profile matches the Python engine byte for byte', async () => {
   for (const profile of browser.MANIFEST.profiles) {
     const { result, exe } = await patch(wrap(original), browser.MANIFEST, profile.id)
     assert.equal(result.binarySha256, resultPin(profile.id,profile.result_sha256), profile.id)
     const supported=['iphone12-14','ipad-air-m2'].includes(profile.id)
-    const preUI=(await joystick.restoreJoystick(exe,profile.id,result.binarySha256,new Set([profile.result_sha256]),browser.sha256Hex)).slice()
+    const preUI=(await joystick.restoreJoystickRun(exe,profile.id,result.binarySha256,new Set([profile.result_sha256]),browser.sha256Hex)).slice()
     if(profile.id==='iphone12-14') {
       const pin=uiPins.variants['iphone12-14/none/off/0']
       assert.equal(pin.source, profile.result_sha256)

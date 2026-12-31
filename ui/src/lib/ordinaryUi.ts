@@ -2,7 +2,8 @@
 // ordinary language/restored-content/cheat program and its storage ledger.
 // Fixed reviewed source/result pairs; no dynamic native geometry or runtime.
 import data from './ordinaryUiData.json'
-import { finalizeJoystick, restoreJoystick } from './joystick'
+import { finalizeJoystickRun, restoreJoystickRun } from './joystickRun'
+import { restoreHistoricalJoystick } from './historicalJoystick'
 import { expand, normalize, pairAllocations, type StorageLedger } from './executableStorage'
 
 type Pin = { source: string; result: string; steps: string; native?: string }
@@ -105,11 +106,12 @@ async function finalizeUi(
 export async function restoreOrdinarySource(program: Uint8Array, profile: string | undefined,
     source: string, allowed: ReadonlySet<string>, sha256: (bytes: Uint8Array) => Promise<string>,
     ledger?: StorageLedger): Promise<Uint8Array> {
-  const restored = await restoreJoystick(program,profile,source,allowed,sha256)
+  const current = await restoreJoystickRun(program,profile,source,allowed,sha256)
+  const restored = await restoreHistoricalJoystick(current,profile,current===program ? source : await sha256(current),allowed,sha256)
   return restoreUiSource(restored,profile,restored===program ? source : await sha256(restored),allowed,sha256,ledger)
 }
 
 export async function finalizeOrdinaryUI(program: Uint8Array, profile: string | undefined,
     source: string, sha256: (bytes: Uint8Array) => Promise<string>, ledger?: StorageLedger): Promise<Uint8Array> {
-  return finalizeJoystick(await finalizeUi(program,profile,source,sha256,ledger),profile,source,sha256)
+  return finalizeJoystickRun(await finalizeUi(program,profile,source,sha256,ledger),profile,source,sha256)
 }
