@@ -1,6 +1,7 @@
 // Actual isolated browser candidate, no file archive output. Existing public
 // resource modules are unchanged and are exercised with the user's original.
 import assert from 'node:assert/strict'
+import { publicLogPin } from './ordinary_ui_test_pins.mjs'
 import { openAsBlob } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -67,14 +68,14 @@ async function verifyPack(id,choice,state,cheat) {
   const prepared=await prepare(id,choice,state,cheat), parts=[]
   const result=await b.patchIpa(source,p=>parts.push(p),prepared.manifest,{profile:id,additions:prepared.additions})
   const pin=joystick[[id,choice,state,Number(cheat)].join('/')]
-  assert.equal(result.binarySha256,pin.result)
+  assert.equal(result.binarySha256,publicLogPin(pin.result))
   // Blob is a transient random-access view of the output parts; no IPA is
   // written. Re-open central directory and verify actual member bytes.
   const output=reader(new Blob(parts)), index=await b.readIndex(output)
   const entries=new Map(index.entries.map(e=>[e.nameStr,e]))
   assert.equal(index.entries.length,entries.size)
   const executable=await b.readMember(output,entries.get(EXEC))
-  assert.equal(await b.sha256Hex(executable),pin.result)
+  assert.equal(await b.sha256Hex(executable),publicLogPin(pin.result))
   const info=b.parsePlist(await b.readMember(output,entries.get(INFO)))
   assert.equal(info.CFBundleIdentifier,'jp.co.capcom.mhp2gwd')
   assert.ok(![...entries.keys()].some(n=>/mhnet|MHNetConfig/i.test(n)))
@@ -95,7 +96,7 @@ async function verifyPack(id,choice,state,cheat) {
     }
   }
   for(const name of entries.keys()) assert.ok(originalEntries.has(name)||replacements.has(name),name)
-  console.log('verified',id,choice,state,cheat,'members',entries.size,'additions',replacements.size-2,pin.result)
+  console.log('verified',id,choice,state,cheat,'members',entries.size,'additions',replacements.size-2,publicLogPin(pin.result))
 }
 
 test('real ordinary phone reference: eight languages and restored equipment/content', async()=>{
@@ -112,4 +113,8 @@ test('real phone public cheats with v2: no language additions',async()=>{
 })
 test('real dense phone public cheats with v2: both Chinese languages and content',async()=>{
   await verifyPack('iphone12-14','zh+tw','content',true)
+})
+
+test('real localized iPad public log suppression and restored content',async()=>{
+  await verifyPack('ipad-air-m2','ja+zh+tw','content',true)
 })

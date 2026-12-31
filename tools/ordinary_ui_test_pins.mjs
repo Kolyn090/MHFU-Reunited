@@ -1,9 +1,11 @@
 // Exact reviewed UIRESP results; untouched profiles retain the original pins.
 import { readFileSync } from 'node:fs'
 const pins=JSON.parse(readFileSync(new URL('../ui/src/lib/joystickRunData.json',import.meta.url),'utf8')).pins
+const logPins=JSON.parse(readFileSync(new URL('../ui/src/lib/publicLocalizationLogData.json',import.meta.url),'utf8')).pins
+export const publicLogPin=source=>logPins[source]?.after??source
 export function resultPin(id, source) {
-  if (!['iphone12-14','ipad-air-m2'].includes(id)) return source
+  if (!['iphone12-14','ipad-air-m2'].includes(id)) return publicLogPin(source)
   const results=new Set(Object.entries(pins).filter(([key,p])=>key.startsWith(id+'/')&&p.source===source).map(([,p])=>p.result))
   if (results.size!==1) throw new Error('Missing or ambiguous reviewed UI result: '+id+'/'+source)
-  return [...results][0]
+  return publicLogPin([...results][0])
 }

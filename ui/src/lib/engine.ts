@@ -1,5 +1,6 @@
 import { analyze, extract, findArm64, replaceSlice } from './macho'
 import { finalizeOrdinaryUI, restoreOrdinarySource } from './ordinaryUi'
+import { restorePublicLocalizationLog, suppressPublicLocalizationLog } from './publicLocalizationLog'
 import { expand, normalize, segments, fileOffset } from './executableStorage'
 import type { StorageLedger } from './executableStorage'
 import type { MachOInfo } from './macho'
@@ -349,6 +350,8 @@ export async function patchIpa(
   ])
   const profile = selectProfile(manifest, options.profile)
   const knownInputs = new Set([...manifest.slice.source_sha256, ...manifest.slice.intermediate_sha256, ...resultShas])
+  const restoredLog = await restorePublicLocalizationLog(slice, profile?.id, sourceSha, sha256Hex)
+  if (restoredLog !== slice) { slice = restoredLog; sourceSha = await sha256Hex(slice) }
   const recovered = await restoreOrdinarySource(slice, profile?.id, sourceSha, knownInputs, sha256Hex, manifest.executable_storage)
   if (recovered !== slice) { slice = recovered; sourceSha = await sha256Hex(slice) }
   const known =
@@ -436,6 +439,12 @@ export async function patchIpa(
     patched = finalProgram.slice()
     resultSha = await sha256Hex(patched)
     applied.push('uiresp.ordinary')
+  }
+  const publicProgram = await suppressPublicLocalizationLog(patched, profile?.id, sha256Hex, ledger)
+  if (publicProgram !== patched) {
+    patched = publicProgram.slice()
+    resultSha = await sha256Hex(patched)
+    applied.push('localization.public-diagnostics-disabled')
   }
   emit('steps', 24, 'binary sha ok')
 

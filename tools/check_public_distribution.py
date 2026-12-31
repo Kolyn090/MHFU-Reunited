@@ -182,6 +182,9 @@ def verify(root):
     historical = root / 'ui/src/lib/historicalJoystickData.json'
     if historical.is_symlink() or hashlib.sha256(historical.read_bytes()).hexdigest() != '3cd0e4521d26bc59cf9dfb31e96aa96b8862677e5367cdcaab5974024ff86415':
         raise ValueError('historical joystick repatching manifest integrity mismatch')
+    public_log = root / 'ui/src/lib/publicLocalizationLogData.json'
+    if public_log.is_symlink() or hashlib.sha256(public_log.read_bytes()).hexdigest() != '701d17b5dfa6a407532498a1070249e02db2183832238be2dd316fb42d5fe9fd':
+        raise ValueError('public localization diagnostics manifest integrity mismatch')
     restored_content(root)
     website_languages(root)
     web = root / 'mhfu_patch/web'
