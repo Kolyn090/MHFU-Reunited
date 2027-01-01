@@ -1,4 +1,6 @@
 import { analyze, extract, findArm64, replaceSlice } from './macho'
+import { finalizeLocset, restoreLocset } from './locset'
+import { restoredLocalizations } from './localizationRegistration'
 import { finalizeUiCorrections, restoreUiCorrections } from './uiCorrections'
 import { finalizeOrdinaryUI, restoreOrdinarySource } from './ordinaryUi'
 import { restorePublicLocalizationLog, suppressPublicLocalizationLog } from './publicLocalizationLog'
@@ -249,7 +251,13 @@ function plistValuesEqual(a: unknown, b: unknown): boolean {
   return false
 }
 
-function patchInfoPlist(
+export function localizationInfoChanges(plist: Record<string, unknown>, manifest: PatchManifest, profile: PatchProfile | null): InfoChanges {
+  const changes = profileInfoChanges(manifest, profile)
+  const localizations = restoredLocalizations(plist.CFBundleLocalizations, manifest.members_add)
+  return { ...changes, set: { ...changes.set, CFBundleLocalizations: localizations } }
+}
+
+export function patchInfoPlist(
   raw: Uint8Array,
   manifest: PatchManifest,
   version: string,
@@ -262,7 +270,7 @@ function patchInfoPlist(
   }
 
   const plist = value as Record<string, unknown>
-  const changes = profileInfoChanges(manifest, profile)
+  const changes = localizationInfoChanges(plist, manifest, profile)
 
   for (const key of changes.remove ?? []) {
     delete plist[key]
@@ -351,6 +359,8 @@ export async function patchIpa(
   ])
   const profile = selectProfile(manifest, options.profile)
   const knownInputs = new Set([...manifest.slice.source_sha256, ...manifest.slice.intermediate_sha256, ...resultShas])
+  const restoredLanguage = await restoreLocset(slice, profile?.id, sourceSha, sha256Hex, manifest.executable_storage)
+  if (restoredLanguage !== slice) { slice = restoredLanguage; sourceSha = await sha256Hex(slice) }
   const restoredCorrections = await restoreUiCorrections(slice, profile?.id, sourceSha, sha256Hex)
   if (restoredCorrections !== slice) { slice = restoredCorrections; sourceSha = await sha256Hex(slice) }
   const restoredLog = await restorePublicLocalizationLog(slice, profile?.id, sourceSha, sha256Hex)
@@ -455,6 +465,9 @@ export async function patchIpa(
     resultSha = await sha256Hex(patched)
     applied.push('ui.highlight-fade')
   }
+  patched = await finalizeLocset(patched, profile?.id, sha256Hex, ledger)
+  resultSha = await sha256Hex(patched)
+  applied.push('localization.ios-sync')
   emit('steps', 24, 'binary sha ok')
 
   const fatOut = Boolean(options.keepFat && macho.kind === 'fat')
@@ -480,7 +493,7 @@ export async function patchIpa(
   const additions = resolvedAdditions.filter(item => !present.has(item.name))
   const updates = resolvedAdditions.filter(item => present.has(item.name))
 
-  const changes = profileInfoChanges(manifest, profile)
+  const changes = localizationInfoChanges(plist, manifest, profile)
 
   const plistMatches =
     Object.entries(changes.set ?? {}).every(
